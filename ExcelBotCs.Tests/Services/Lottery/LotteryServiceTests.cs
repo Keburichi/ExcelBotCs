@@ -11,6 +11,7 @@ using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
 using ExcelBotCs.TestFramework.Database;
 using ExcelBotCs.Tests.Utils;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
@@ -71,11 +72,11 @@ public class LotteryServiceTests : MongoDbTest
 
         var pot = new LotteryPotLedgerService(_lotteryPotLedgerRepository,
             Mock.Of<ILogger<LotteryPotLedgerService>>());
-        var schedule = new LotteryScheduleService(_settings, _lotteryRoundRepository, _time);
+        var schedule = new LotteryScheduleProvider(_settings, _lotteryRoundRepository, _time);
         var runner = new LotteryRoundRunner(_settings, _lotteryRoundRepository, _lotteryEntryRepository,
             _lotteryWinnerRepository, pot, _lotteryGuessRepository, _extraLotteryGuessRepository,
             _memberService.Object, _numbers, _publisher, _time, Mock.Of<ILogger<LotteryRoundRunner>>(),
-            TestStartupCheck.Healthy(), Mock.Of<ILotteryAlertService>());
+            TestStartupCheck.Healthy(), Mock.Of<ILotteryAlertService>(), Mock.Of<ILotteryPrizeAwarder>());
 
         _lotteryService = new LotteryService(rng, _lotteryGuessRepository, _extraLotteryGuessRepository,
             _memberService.Object, _discordMessageService.Object, runner, _lotteryRoundRepository,
@@ -782,8 +783,9 @@ public class LotteryServiceTests : MongoDbTest
     }
 
     [Fact]
-    public async Task GuessAsync_WhileTheAnnouncementIsPending_IsRefused()
+    public async Task GuessAsync_WhileTheAnnouncementIsPending_IsAcceptedForTheNextRound()
     {
+        // Spec §5.1 "no separate guess lock": the entries are frozen, so the guess counts for the next round.
         await CreateRoundAsync("2026-11-10", LotteryRoundStatus.Drawn);
 
         var userId = Convert.ToUInt64(GenerateRandomDiscordId());
@@ -792,7 +794,7 @@ public class LotteryServiceTests : MongoDbTest
             Roles = new List<MemberRole> { new() { IsMember = true } }
         });
 
-        (await _lotteryService.GuessAsync(userId, 17)).ShouldBeOfType<LotteryRunningGuessResponse>();
+        (await _lotteryService.GuessAsync(userId, 17)).ShouldBeOfType<SuccessGuessResponse>();
     }
 
     [Fact]
@@ -825,7 +827,7 @@ public class LotteryServiceTests : MongoDbTest
         (await _extraLotteryGuessRepository.GetByDiscordIdAsync(userId)).ShouldHaveSingleItem();
     }
 
-    private async Task CreateRoundAsync(string roundKey, string status)
+    private async Task CreateRoundAsync(string roundKey, LotteryRoundStatus status)
     {
         await _lotteryRoundRepository.CreateAsync(new LotteryRound
         {

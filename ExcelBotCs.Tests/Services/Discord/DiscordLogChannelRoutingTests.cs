@@ -14,41 +14,41 @@ namespace ExcelBotCs.Tests.Services.Discord;
 /// </summary>
 public class DiscordLogChannelRoutingTests
 {
-	private const ulong LotteryChannel = 444444444444444444;
-	private const ulong LogChannel = 777777777777777777;
+    private const ulong LotteryChannel = 444444444444444444;
+    private const ulong LogChannel = 777777777777777777;
 
-	private readonly Mock<IDiscordBotClient> _client = new();
+    private readonly Mock<IDiscordBotClient> _client = new();
 
-	private DiscordMessageService CreateService(ulong logChannel)
-	{
-		_client.Setup(x => x.GetChannelAsync(It.IsAny<ulong>()))
-			.ReturnsAsync((IChannel?)null);
+    private DiscordMessageService CreateService(ulong logChannel)
+    {
+        _client.Setup(x => x.GetChannelAsync(It.IsAny<ulong>()))
+            .ReturnsAsync((IChannel?)null);
 
-		return new DiscordMessageService(_client.Object,
-			Options.Create(new DiscordBotOptions
-			{
-				LotteryChannel = LotteryChannel,
-				LogChannel = logChannel
-			}),
-			new Mock<IDiscordMessageCreator>().Object,
-			Options.Create(new WebBaseUrlOptions()));
-	}
+        return new DiscordMessageService(_client.Object,
+            Options.Create(new DiscordBotOptions
+            {
+                LotteryChannel = LotteryChannel,
+                LogChannel = logChannel
+            }),
+            new Mock<IDiscordMessageCreator>().Object,
+            Options.Create(new WebBaseUrlOptions()));
+    }
 
-	[Fact]
-	public async Task PostInLogChannelAsync_WithoutAConfiguredLogChannel_PostsToTheLotteryChannel()
-	{
-		await CreateService(0).PostInLogChannelAsync("Lottery settings v1 updated");
+    [Fact]
+    public async Task PostInLogChannelAsync_WithoutAConfiguredLogChannel_PostsToTheLotteryChannel()
+    {
+        await CreateService(0).PostInLogChannelAsync("Lottery settings v1 updated");
 
-		_client.Verify(x => x.GetChannelAsync(LotteryChannel), Times.Once);
-		_client.Verify(x => x.GetChannelAsync(LogChannel), Times.Never);
-	}
+        _client.Verify(x => x.GetChannelAsync(LotteryChannel), Times.Once);
+        _client.Verify(x => x.GetChannelAsync(LogChannel), Times.Never);
+    }
 
-	[Fact]
-	public async Task PostInLogChannelAsync_WithAConfiguredLogChannel_PostsThere()
-	{
-		await CreateService(LogChannel).PostInLogChannelAsync("Lottery settings v1 updated");
+    [Fact]
+    public async Task PostInLogChannelAsync_WithAConfiguredLogChannel_PostsThere()
+    {
+        await CreateService(LogChannel).PostInLogChannelAsync("Lottery settings v1 updated");
 
-		_client.Verify(x => x.GetChannelAsync(LogChannel), Times.Once);
-		_client.Verify(x => x.GetChannelAsync(LotteryChannel), Times.Never);
-	}
+        _client.Verify(x => x.GetChannelAsync(LogChannel), Times.Once);
+        _client.Verify(x => x.GetChannelAsync(LotteryChannel), Times.Never);
+    }
 }

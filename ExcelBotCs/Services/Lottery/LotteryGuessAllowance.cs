@@ -7,15 +7,15 @@ namespace ExcelBotCs.Services.Lottery;
 /// </summary>
 public static class LotteryGuessAllowance
 {
-	/// <summary>One base guess plus every extra-guess award.</summary>
-	public static int Allowed(int awardedGuesses)
-	{
-		return 1 + awardedGuesses;
-	}
+    /// <summary>One base guess plus every extra-guess award.</summary>
+    public static int Allowed(int awardedGuesses)
+    {
+        return 1 + awardedGuesses;
+    }
 
-	/// <summary>Guesses still available, never below zero (an award may have been flushed between rounds).</summary>
-	public static int Remaining(int usedGuesses, int awardedGuesses)
-	{
-		return Math.Max(0, Allowed(awardedGuesses) - usedGuesses);
-	}
+    /// <summary>Guesses still available, never below zero (an award may have been flushed between rounds).</summary>
+    public static int Remaining(int usedGuesses, int awardedGuesses)
+    {
+        return Math.Max(0, Allowed(awardedGuesses) - usedGuesses);
+    }
 }

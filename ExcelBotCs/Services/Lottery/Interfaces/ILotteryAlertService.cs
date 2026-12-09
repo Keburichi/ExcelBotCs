@@ -10,5 +10,5 @@ namespace ExcelBotCs.Services.Lottery.Interfaces;
 /// </summary>
 public interface ILotteryAlertService
 {
-	Task PublishAsync(LotteryAlert alert, CancellationToken cancellationToken = default);
+    Task PublishAsync(LotteryAlert alert, CancellationToken cancellationToken = default);
 }

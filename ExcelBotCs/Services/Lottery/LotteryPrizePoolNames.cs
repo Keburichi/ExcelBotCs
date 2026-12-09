@@ -8,14 +8,13 @@ namespace ExcelBotCs.Services.Lottery;
 /// </summary>
 internal static class LotteryPrizePoolNames
 {
-	public static async Task<IReadOnlyList<string>> InPoolAsync(ILotteryPrizePoolRepository prizes,
-		CancellationToken cancellationToken = default)
-	{
-		var inPool = await prizes.GetInPoolAsync();
+    public static async Task<IReadOnlyList<string>> InPoolAsync(ILotteryPrizePoolRepository prizes)
+    {
+        var inPool = await prizes.GetInPoolAsync();
 
-		return inPool
-			.Select(prize => prize.Name)
-			.Where(name => !string.IsNullOrWhiteSpace(name))
-			.ToList();
-	}
+        return inPool
+            .Select(prize => prize.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToList();
+    }
 }

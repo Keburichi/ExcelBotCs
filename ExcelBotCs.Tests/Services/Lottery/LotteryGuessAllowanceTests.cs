@@ -9,23 +9,23 @@ namespace ExcelBotCs.Tests.Services.Lottery;
 /// </summary>
 public class LotteryGuessAllowanceTests
 {
-	[Theory]
-	[InlineData(0, 0, 1)]
-	[InlineData(1, 0, 0)]
-	[InlineData(0, 1, 2)]
-	[InlineData(1, 1, 1)]
-	[InlineData(2, 1, 0)]
-	[InlineData(3, 1, 0)]
-	[InlineData(0, 2, 3)]
-	public void Remaining_IsTheBaseGuessPlusAwardsMinusUsed(int used, int awarded, int expected)
-	{
-		LotteryGuessAllowance.Remaining(used, awarded).ShouldBe(expected);
-	}
+    [Theory]
+    [InlineData(0, 0, 1)]
+    [InlineData(1, 0, 0)]
+    [InlineData(0, 1, 2)]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 1, 0)]
+    [InlineData(3, 1, 0)]
+    [InlineData(0, 2, 3)]
+    public void Remaining_IsTheBaseGuessPlusAwardsMinusUsed(int used, int awarded, int expected)
+    {
+        LotteryGuessAllowance.Remaining(used, awarded).ShouldBe(expected);
+    }
 
-	[Fact]
-	public void Allowed_IsOneBaseGuessPlusAwards()
-	{
-		LotteryGuessAllowance.Allowed(0).ShouldBe(1);
-		LotteryGuessAllowance.Allowed(3).ShouldBe(4);
-	}
+    [Fact]
+    public void Allowed_IsOneBaseGuessPlusAwards()
+    {
+        LotteryGuessAllowance.Allowed(0).ShouldBe(1);
+        LotteryGuessAllowance.Allowed(3).ShouldBe(4);
+    }
 }

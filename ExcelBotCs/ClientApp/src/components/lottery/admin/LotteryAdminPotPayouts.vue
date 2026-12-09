@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
-import { formatGil, formatInstant, formatRoundKey } from '@/features/lottery/lottery.format'
 import { useLotteryAdmin } from '@/composables/useLotteryAdmin'
+import { formatGil, formatInstant } from '@/features/lottery/lottery.format'
 import LotteryPayouts from './LotteryPayouts.vue'
 import LotteryPrizePool from './LotteryPrizePool.vue'
 
@@ -33,7 +33,7 @@ const floorNote = computed(() => {
   return `Clamped at the 1,000,000 Gil floor: the correction applies ${formatGil(Math.max(0, signed + (next - 1_000_000)))} Gil of the requested ${formatGil(amount)}.`
 })
 
-async function adjust() {
+async function correct() {
   const amount = Number(draft.Amount)
   if (!Number.isFinite(amount) || amount <= 0) {
     fieldErrors.value = { ...fieldErrors.value, Amount: 'must be a positive whole number of Gil.' }
@@ -45,7 +45,7 @@ async function adjust() {
     return
   }
 
-  const ok = await admin.adjustPot(Math.round(amount), draft.Direction, draft.Reason.trim())
+  const ok = await admin.correctPot(Math.round(amount), draft.Direction, draft.Reason.trim())
   if (ok)
     draft.Reason = ''
 }
@@ -53,7 +53,7 @@ async function adjust() {
 
 <template>
   <div class="pot-payouts">
-    <section class="card" aria-label="Pot adjustment">
+    <section class="card" aria-label="Pot correction">
       <div class="card__head">
         <h2 class="card__title">
           Pot
@@ -65,7 +65,7 @@ async function adjust() {
         the base pot are deployment config, not editable here.
       </p>
 
-      <form class="adjust" @submit.prevent="adjust">
+      <form class="correction" @submit.prevent="correct">
         <div class="field">
           <label for="pot-direction">Direction</label>
           <select id="pot-direction" v-model="draft.Direction">
@@ -90,13 +90,13 @@ async function adjust() {
           <span v-if="fieldErrors.Reason" class="field__error">{{ fieldErrors.Reason }}</span>
         </div>
 
-        <div class="adjust__submit">
+        <div class="correction__submit">
           <BaseButton
             state="primary"
             size="small"
-            title="Apply adjustment"
+            title="Apply correction"
             :disabled="busy"
-            @clicked="adjust"
+            @clicked="correct"
           />
         </div>
       </form>
@@ -121,13 +121,27 @@ async function adjust() {
         <table class="ledger">
           <thead>
             <tr>
-              <th scope="col">When</th>
-              <th scope="col">Type</th>
-              <th scope="col">Round</th>
-              <th scope="col" class="num">Amount</th>
-              <th scope="col" class="num">Balance</th>
-              <th scope="col">Reason</th>
-              <th scope="col">Actor</th>
+              <th scope="col">
+                When
+              </th>
+              <th scope="col">
+                Type
+              </th>
+              <th scope="col">
+                Round
+              </th>
+              <th scope="col" class="num">
+                Amount
+              </th>
+              <th scope="col" class="num">
+                Balance
+              </th>
+              <th scope="col">
+                Reason
+              </th>
+              <th scope="col">
+                Actor
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -137,7 +151,7 @@ async function adjust() {
               </td>
               <td>{{ entry.Type }}</td>
               <td class="nowrap">
-                {{ formatRoundKey(entry.RoundKey) }}
+                {{ entry.RoundKey ?? '—' }}
               </td>
               <td class="num" :class="{ 'num--negative': entry.Amount < 0 }">
                 {{ entry.Amount > 0 ? '+' : '' }}{{ formatGil(entry.Amount) }}
@@ -176,11 +190,10 @@ async function adjust() {
   gap: 1rem;
 }
 
+/* The global glass .card supplies the surface; this only sets the panel layout. */
 .card {
+  display: block;
   padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
 }
 
 .card__head {
@@ -212,7 +225,7 @@ async function adjust() {
   line-height: 1.5;
 }
 
-.adjust {
+.correction {
   display: grid;
   grid-template-columns: 10rem 12rem 1fr auto;
   gap: 0.75rem;
@@ -253,7 +266,7 @@ async function adjust() {
   font-size: 0.72rem;
 }
 
-.adjust__submit {
+.correction__submit {
   padding-bottom: 0.1rem;
 }
 
@@ -316,7 +329,7 @@ async function adjust() {
 }
 
 @media (max-width: 900px) {
-  .adjust {
+  .correction {
     grid-template-columns: 1fr 1fr;
   }
 
@@ -326,7 +339,7 @@ async function adjust() {
 }
 
 @media (max-width: 600px) {
-  .adjust {
+  .correction {
     grid-template-columns: 1fr;
   }
 }

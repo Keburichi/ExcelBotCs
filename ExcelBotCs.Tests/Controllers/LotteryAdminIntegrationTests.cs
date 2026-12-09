@@ -3,12 +3,14 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.DTO;
+using ExcelBotCs.Models.DTO.Lottery;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Discord.Interfaces;
 using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
 using ExcelBotCs.TestFramework.Database;
 using ExcelBotCs.Tests.Utils;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -299,7 +301,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
 
         status.LatestRound.ShouldNotBeNull();
         status.LatestRound!.RoundKey.ShouldBe("2026-07-28");
-        status.LatestRound.Status.ShouldBe(LotteryRoundStatus.Completed);
+        status.LatestRound.Status.ShouldBe(LotteryRoundStatus.Completed.ToWireValue());
         status.LatestRound.WinningNumber.ShouldBe(94);
     }
 
@@ -317,7 +319,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         var settings = await Factory.Services.GetRequiredService<ILotterySettingsService>()
             .GetEffectiveAsync();
         var saved = await Factory.Services.GetRequiredService<ILotterySettingsService>()
-            .SaveAsync(settings.ToUpdate() with { RemindersEnabled = true }, 9001);
+            .SaveAsync(settings.Values with { RemindersEnabled = true }, 9001);
 
         var status = await GetStatusAsync();
 
@@ -325,14 +327,14 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         status.Blocked.ShouldBeTrue();
         status.PendingRound.ShouldNotBeNull();
         status.PendingRound!.RoundKey.ShouldBe("2026-07-28");
-        status.PendingRound.FailedStep.ShouldBe(LotteryFailedStep.Announcement);
+        status.PendingRound.FailedStep.ShouldBe(LotteryFailedStep.Announcement.ToWireValue());
         status.LastError.ShouldBe("Discord is unreachable");
 
         saved.Success.ShouldBeTrue();
         status.LastSettingsChange.ShouldNotBeNull();
-        status.LastSettingsChange!.Version.ShouldBe(saved.Settings!.Version);
+        status.LastSettingsChange!.Version.ShouldBe(saved.Value!.Version);
         status.LastSettingsChange.ActorDiscordId.ShouldBe("9001");
-        status.LastSettingsChange.Fields.ShouldContain(nameof(LotterySettings.RemindersEnabled));
+        status.LastSettingsChange.Fields.ShouldContain(nameof(LotterySettingsValues.RemindersEnabled));
     }
 
     #endregion
@@ -557,7 +559,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         await SeedPotAsync(5_000_000);
 
         var response = await Client.PostAsJsonAsync(PotUrl,
-            new PotAdjustmentRequest(2_000_000, "Guild donation", "increase", null));
+            new PotCorrectionRequest(2_000_000, "Guild donation", "increase", null));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await ReadAsync<PotResponse>(response);
@@ -568,7 +570,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         body.Errors.ShouldBeEmpty();
 
         var entry = body.Entry.ShouldNotBeNull();
-        entry.Type.ShouldBe(LotteryPotLedgerType.Correction);
+        entry.Type.ShouldBe(LotteryPotLedgerType.Correction.ToWireValue());
         entry.Amount.ShouldBe(2_000_000);
         entry.BalanceAfter.ShouldBe(7_000_000);
         entry.Reason.ShouldBe("Guild donation");
@@ -588,7 +590,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         await SeedPotAsync(1_500_000);
 
         var response = await Client.PostAsJsonAsync(PotUrl,
-            new PotAdjustmentRequest(2_000_000, "Correcting an over-credit", "decrease", null));
+            new PotCorrectionRequest(2_000_000, "Correcting an over-credit", "decrease", null));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await ReadAsync<PotResponse>(response);
@@ -609,7 +611,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         await SeedPotAsync(1_000_000);
 
         var body = await ReadAsync<PotResponse>(await Client.PostAsJsonAsync(PotUrl,
-            new PotAdjustmentRequest(500_000, "Nothing to take", "decrease", null)));
+            new PotCorrectionRequest(500_000, "Nothing to take", "decrease", null)));
 
         body.Success.ShouldBeTrue();
         body.AppliedAmount.ShouldBe(0);
@@ -626,7 +628,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
     {
         await AuthenticateAsAdmin();
 
-        var zero = await Client.PostAsJsonAsync(PotUrl, new PotAdjustmentRequest(0, "", "sideways", null));
+        var zero = await Client.PostAsJsonAsync(PotUrl, new PotCorrectionRequest(0, "", "sideways", null));
         zero.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var body = await ReadAsync<PotResponse>(zero);
         body.Success.ShouldBeFalse();
@@ -643,9 +645,9 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         await SeedPotAsync(3_000_000);
 
         var first = await ReadAsync<PotResponse>(await Client.PostAsJsonAsync(PotUrl,
-            new PotAdjustmentRequest(1_000_000, "Riddle prize", "increase", "admin-form-abc")));
+            new PotCorrectionRequest(1_000_000, "Riddle prize", "increase", "admin-form-abc")));
         var second = await ReadAsync<PotResponse>(await Client.PostAsJsonAsync(PotUrl,
-            new PotAdjustmentRequest(1_000_000, "Riddle prize", "increase", "admin-form-abc")));
+            new PotCorrectionRequest(1_000_000, "Riddle prize", "increase", "admin-form-abc")));
 
         first.Replayed.ShouldBeFalse();
         second.Replayed.ShouldBeTrue();
@@ -710,24 +712,24 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
 
         SetUnauthenticated();
         (await Client.GetAsync(PayoutsUrl)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid, null)))
+        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), null)))
             .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
         SetAuthenticatedUser("12355");
         (await Client.GetAsync(PayoutsUrl)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid, null)))
+        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), null)))
             .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         await AuthenticateAsMember();
         (await Client.GetAsync(PayoutsUrl)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid, null)))
+        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), null)))
             .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
         await AuthenticateAsAdmin();
         (await Client.GetAsync(PayoutsUrl)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         // The winner path is admin-reachable; the missing row is a typed 404 rather than an auth failure.
-        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid, null)))
+        (await Client.PatchAsJsonAsync(winnerPath, new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), null)))
             .StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
@@ -747,11 +749,11 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         page.Items[0].Guess.ShouldBe(94);
         page.Items[0].GilPrize.ShouldBe(7_500_000);
         page.Items[0].Items.ShouldBe(new[] { "Chaotic Mount" });
-        page.Items[0].PayoutStatus.ShouldBe(LotteryPayoutStatus.Pending);
+        page.Items[0].PayoutStatus.ShouldBe(LotteryPayoutStatus.Pending.ToWireValue());
         page.Items[0].DiscordId.ShouldBe("123456789012345678");
         page.PendingCount.ShouldBe(1);
 
-        page.Items[1].PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid);
+        page.Items[1].PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid.ToWireValue());
     }
 
     [Fact]
@@ -761,10 +763,10 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         await SeedWinnerAsync("2026-07-21", "Siegward", 56, 1_000_000, LotteryPayoutStatus.Paid);
         await SeedWinnerAsync("2026-07-28", "Elara", 94, 1_000_000, LotteryPayoutStatus.Pending);
 
-        var pending = await GetPayoutsAsync(status: LotteryPayoutStatus.Pending);
+        var pending = await GetPayoutsAsync(status: LotteryPayoutStatus.Pending.ToWireValue());
         pending.Items.ShouldHaveSingleItem().DisplayName.ShouldBe("Elara");
 
-        var paid = await GetPayoutsAsync(status: LotteryPayoutStatus.Paid);
+        var paid = await GetPayoutsAsync(status: LotteryPayoutStatus.Paid.ToWireValue());
         paid.Items.ShouldHaveSingleItem().DisplayName.ShouldBe("Siegward");
 
         var response = await Client.GetAsync($"{PayoutsUrl}?status=banana");
@@ -803,13 +805,13 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         var winner = await SeedWinnerAsync("2026-07-28", "Elara", 94, 7_500_000, LotteryPayoutStatus.Pending);
 
         var response = await Client.PatchAsJsonAsync(PayoutUrl(winner),
-            new PayoutUpdateRequest(LotteryPayoutStatus.Paid, "Handed over in Limsa"));
+            new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), "Handed over in Limsa"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await ReadAsync<PayoutUpdateResponse>(response);
         body.Success.ShouldBeTrue();
         body.Code.ShouldBe("updated");
-        body.Payout!.PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid);
+        body.Payout!.PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid.ToWireValue());
         body.Payout.PayoutActorDiscordId.ShouldBe(admin.DiscordId);
         body.Payout.PayoutAt.ShouldNotBeNull();
         body.Payout.PayoutNote.ShouldBe("Handed over in Limsa");
@@ -820,7 +822,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         stored!.PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid);
         stored.PayoutActorDiscordId.ShouldBe(ulong.Parse(admin.DiscordId));
 
-        (await GetPayoutsAsync(status: LotteryPayoutStatus.Pending)).Items.ShouldBeEmpty();
+        (await GetPayoutsAsync(status: LotteryPayoutStatus.Pending.ToWireValue())).Items.ShouldBeEmpty();
     }
 
     [Fact]
@@ -833,11 +835,11 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
             roundKey: "2026-07-28", awardedTo: 123456789012345678, awardedToName: "Elara");
 
         var response = await Client.PatchAsJsonAsync(PayoutUrl(winner),
-            new PayoutUpdateRequest(LotteryPayoutStatus.Forfeited, "Left the FC before claiming"));
+            new PayoutUpdateRequest(LotteryPayoutStatus.Forfeited.ToWireValue(), "Left the FC before claiming"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await ReadAsync<PayoutUpdateResponse>(response);
-        body.Payout!.PayoutStatus.ShouldBe(LotteryPayoutStatus.Forfeited);
+        body.Payout!.PayoutStatus.ShouldBe(LotteryPayoutStatus.Forfeited.ToWireValue());
         body.ReturnedPrizes.ShouldBe(new[] { "Chaotic Mount" });
 
         // The item is indivisible: it goes back to the pool, unassigned, and leaves the winner's history row.
@@ -861,12 +863,12 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         var winner = await SeedWinnerAsync("2026-07-28", "Elara", 94, 7_500_000, LotteryPayoutStatus.Forfeited);
 
         var backward = await Client.PatchAsJsonAsync(PayoutUrl(winner),
-            new PayoutUpdateRequest(LotteryPayoutStatus.Pending, null));
+            new PayoutUpdateRequest(LotteryPayoutStatus.Pending.ToWireValue(), null));
         backward.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var backwardBody = await ReadAsync<PayoutUpdateResponse>(backward);
         backwardBody.Success.ShouldBeFalse();
         backwardBody.Code.ShouldBe("invalid-transition");
-        backwardBody.Message.ShouldContain(LotteryPayoutStatus.Forfeited);
+        backwardBody.Message.ShouldContain(LotteryPayoutStatus.Forfeited.ToWireValue());
 
         var unknownStatus = await Client.PatchAsJsonAsync(PayoutUrl(winner),
             new PayoutUpdateRequest("refunded", null));
@@ -874,18 +876,18 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         (await ReadAsync<PayoutUpdateResponse>(unknownStatus)).Code.ShouldBe("invalid-status");
 
         var missing = await Client.PatchAsJsonAsync("api/lottery/admin/winners/2026-07-28/000000000000000000000000/payout",
-            new PayoutUpdateRequest(LotteryPayoutStatus.Paid, null));
+            new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), null));
         missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await ReadAsync<PayoutUpdateResponse>(missing)).Code.ShouldBe("not-found");
 
         // A winner id under the wrong round key is not this winner.
         var wrongRound = await Client.PatchAsJsonAsync($"api/lottery/admin/winners/2026-07-21/{winner.Id}/payout",
-            new PayoutUpdateRequest(LotteryPayoutStatus.Paid, null));
+            new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), null));
         wrongRound.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         // A malformed id is a typed 404, never a raw exception from the driver.
         var malformed = await Client.PatchAsJsonAsync("api/lottery/admin/winners/2026-07-28/abc/payout",
-            new PayoutUpdateRequest(LotteryPayoutStatus.Paid, null));
+            new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), null));
         malformed.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await ReadAsync<PayoutUpdateResponse>(malformed)).Code.ShouldBe("not-found");
     }
@@ -897,13 +899,13 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         var winner = await SeedWinnerAsync("2026-07-28", "Elara", 94, 7_500_000, LotteryPayoutStatus.Paid);
 
         var response = await Client.PatchAsJsonAsync(PayoutUrl(winner),
-            new PayoutUpdateRequest(LotteryPayoutStatus.Paid, "second click"));
+            new PayoutUpdateRequest(LotteryPayoutStatus.Paid.ToWireValue(), "second click"));
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var body = await ReadAsync<PayoutUpdateResponse>(response);
         body.Success.ShouldBeTrue();
         body.Code.ShouldBe("unchanged");
-        body.Payout!.PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid);
+        body.Payout!.PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid.ToWireValue());
     }
 
     #endregion
@@ -955,7 +957,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         pool.Items.Count.ShouldBe(3);
 
         var awarded = pool.Items.Single(item => item.Name == "Cloudsie");
-        awarded.Status.ShouldBe(LotteryPrizePoolStatus.Awarded);
+        awarded.Status.ShouldBe(LotteryPrizePoolStatus.Awarded.ToWireValue());
         awarded.AwardedToName.ShouldBe("Siegward");
         awarded.AwardedToDiscordId.ShouldBe("123456789012345678");
         awarded.AwardedRoundKey.ShouldBe("2026-07-21");
@@ -973,7 +975,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         body.Success.ShouldBeTrue();
         body.Code.ShouldBe("created");
         body.Prize!.Name.ShouldBe("Chaotic Mount");
-        body.Prize.Status.ShouldBe(LotteryPrizePoolStatus.InPool);
+        body.Prize.Status.ShouldBe(LotteryPrizePoolStatus.InPool.ToWireValue());
         body.Prize.AddedByDiscordId.ShouldBe(admin.DiscordId);
 
         var pool = await GetPrizesAsync();
@@ -1008,6 +1010,9 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         (await Client.DeleteAsync($"{PrizesUrl}/{inPool.Id}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await GetPrizesAsync()).Items.ShouldNotContain(item => item.Id == inPool.Id);
 
+        // The document is gone, so the log-channel notice is the audit of who removed it (spec §11).
+        LogChannelNotices().ShouldContain(notice => notice.StartsWith("Lottery prize 'Fuax Mount' removed from the pool by <@"));
+
         // An awarded item is indivisible and owned by a winner; it returns to the pool only through the forfeit path.
         var refused = await Client.DeleteAsync($"{PrizesUrl}/{awarded.Id}");
         refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
@@ -1033,13 +1038,19 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         var body = await ReadAsync<PrizeResponse>(response);
         body.Success.ShouldBeTrue();
         body.Code.ShouldBe("assigned");
-        body.Prize!.Status.ShouldBe(LotteryPrizePoolStatus.Awarded);
+        body.Prize!.Status.ShouldBe(LotteryPrizePoolStatus.Awarded.ToWireValue());
         body.Prize.AwardedToDiscordId.ShouldBe("123456789012345678");
         body.Prize.AwardedToName.ShouldBe("Elara");
         body.Prize.AwardedRoundKey.ShouldBe("2026-07-28");
         body.Winner!.Items.ShouldBe(new[] { "Chaotic Mount" });
 
         (await GetPrizesAsync()).InPoolCount.ShouldBe(0);
+
+        // Audited: the prize row keeps who assigned it and when, and the log channel gets a notice (spec §11).
+        var stored = await Factory.Services.GetRequiredService<ILotteryPrizePoolRepository>().GetAsync(prize.Id);
+        stored!.AwardedByDiscordId.ShouldNotBeNull();
+        stored.AwardedAt.ShouldNotBeNull();
+        LogChannelNotices().ShouldContain(notice => notice.StartsWith("Lottery prize 'Chaotic Mount' assigned to Elara"));
 
         // A prize is not money: assigning it moves no Gil and writes no ledger entry (spec §3).
         (await GetStatusAsync()).Pot.ShouldBe(5_000_000);
@@ -1549,6 +1560,15 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
 
     #region Helpers
 
+    /// <summary>The notices posted to the log channel, oldest first.</summary>
+    private List<string> LogChannelNotices()
+    {
+        return DiscordMessages.Invocations
+            .Where(call => call.Method.Name == nameof(IDiscordMessageService.PostInLogChannelAsync))
+            .Select(call => (string)call.Arguments[0]!)
+            .ToList();
+    }
+
     private async Task<AdminStatus> GetStatusAsync()
     {
         var response = await Client.GetAsync(StatusUrl);
@@ -1620,9 +1640,9 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         return $"api/lottery/admin/winners/{winner.RoundKey}/{winner.Id}/payout";
     }
 
-    private static PotAdjustmentRequest PotRequest(long amount, string direction)
+    private static PotCorrectionRequest PotRequest(long amount, string direction)
     {
-        return new PotAdjustmentRequest(amount, "test adjustment", direction, null);
+        return new PotCorrectionRequest(amount, "test adjustment", direction, null);
     }
 
     private static async Task<T> ReadAsync<T>(HttpResponseMessage response) where T : class
@@ -1676,7 +1696,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
                 $"admin-test-pot-{Guid.NewGuid()}");
     }
 
-    private async Task<LotteryPrize> SeedPrizeAsync(string name, string status = LotteryPrizePoolStatus.InPool,
+    private async Task<LotteryPrize> SeedPrizeAsync(string name, LotteryPrizePoolStatus status = LotteryPrizePoolStatus.InPool,
         string? roundKey = null, ulong? awardedTo = null, string? awardedToName = null)
     {
         var prize = new LotteryPrize
@@ -1694,7 +1714,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
     }
 
     private async Task<LotteryWinner> SeedWinnerAsync(string roundKey, string displayName, int guess,
-        long gilPrize, string payoutStatus = LotteryPayoutStatus.Pending, string[]? bonusItems = null,
+        long gilPrize, LotteryPayoutStatus payoutStatus = LotteryPayoutStatus.Pending, string[]? bonusItems = null,
         ulong? discordId = null, DateTime? createdUtc = null)
     {
         var winner = new LotteryWinner

@@ -14,17 +14,17 @@ namespace ExcelBotCs.Tests.Services.Lottery;
 [Collection("MongoDB")]
 public class LotteryAnnouncementRegistrationTests : IntegrationTestBase
 {
-	public LotteryAnnouncementRegistrationTests(MongoDbFixture fixture) : base(fixture)
-	{
-	}
+    public LotteryAnnouncementRegistrationTests(MongoDbFixture fixture) : base(fixture)
+    {
+    }
 
-	[Fact]
-	public void TheAnnouncementServicesResolveFromTheHostContainer()
-	{
-		Factory.Services.GetRequiredService<ILotteryAnnouncementPublisher>()
-			.ShouldBeOfType<LotteryAnnouncementPublisher>();
-		Factory.Services.GetRequiredService<ILotteryAnnouncementPreviewer>()
-			.ShouldBeOfType<LotteryAnnouncementPreviewer>();
-		Factory.Services.GetRequiredService<ILotteryAlertService>().ShouldBeOfType<LotteryAlertService>();
-	}
+    [Fact]
+    public void TheAnnouncementServicesResolveFromTheHostContainer()
+    {
+        Factory.Services.GetRequiredService<ILotteryAnnouncementPublisher>()
+            .ShouldBeOfType<LotteryAnnouncementPublisher>();
+        Factory.Services.GetRequiredService<ILotteryAnnouncementPreviewer>()
+            .ShouldBeOfType<LotteryAnnouncementPreviewer>();
+        Factory.Services.GetRequiredService<ILotteryAlertService>().ShouldBeOfType<LotteryAlertService>();
+    }
 }

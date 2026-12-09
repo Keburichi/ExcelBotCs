@@ -10,9 +10,9 @@ namespace ExcelBotCs.Services.Lottery.Records;
 ///     Always zero. The backfill never synthesizes winners: the manual 35-row seed is the canonical winner history.
 /// </param>
 public record LotteryBackfillResult(
-	int ResultsProcessed,
-	int RoundsCreated,
-	int RoundsRefreshed,
-	int EntriesCreated,
-	int EntriesAlreadyPresent,
-	int WinnersCreated = 0);
+    int ResultsProcessed,
+    int RoundsCreated,
+    int RoundsRefreshed,
+    int EntriesCreated,
+    int EntriesAlreadyPresent,
+    int WinnersCreated = 0);

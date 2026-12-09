@@ -30,17 +30,30 @@ public static class ServiceExtensions
         services.AddSingleton<ILotteryGuessRepository, LotteryGuessRepository>();
         services.AddSingleton<IExtraLotteryGuessRepository, ExtraLotteryGuessRepository>();
         services.AddSingleton<ILotteryResultRepository, LotteryResultRepository>();
-        services.AddSingleton<ILotteryRoundRepository, LotteryRoundRepository>();
-        services.AddSingleton<ILotteryEntryRepository, LotteryEntryRepository>();
-        services.AddSingleton<ILotteryWinnerRepository, LotteryWinnerRepository>();
-        services.AddSingleton<ILotteryPotLedgerRepository, LotteryPotLedgerRepository>();
-        services.AddSingleton<ILotteryReminderOptinRepository, LotteryReminderOptinRepository>();
-        services.AddSingleton<ILotteryAwardRepository, LotteryAwardRepository>();
-        services.AddSingleton<ILotteryPrizePoolRepository, LotteryPrizePoolRepository>();
-        services.AddSingleton<ILotterySettingsRepository, LotterySettingsRepository>();
-        services.AddSingleton<ILotterySettingsHistoryRepository, LotterySettingsHistoryRepository>();
+        services.AddIndexedRepository<ILotteryRoundRepository, LotteryRoundRepository>();
+        services.AddIndexedRepository<ILotteryEntryRepository, LotteryEntryRepository>();
+        services.AddIndexedRepository<ILotteryWinnerRepository, LotteryWinnerRepository>();
+        services.AddIndexedRepository<ILotteryPotLedgerRepository, LotteryPotLedgerRepository>();
+        services.AddIndexedRepository<ILotteryReminderOptinRepository, LotteryReminderOptinRepository>();
+        services.AddIndexedRepository<ILotteryAwardRepository, LotteryAwardRepository>();
+        services.AddIndexedRepository<ILotteryPrizePoolRepository, LotteryPrizePoolRepository>();
+        services.AddIndexedRepository<ILotterySettingsRepository, LotterySettingsRepository>();
+        services.AddIndexedRepository<ILotterySettingsHistoryRepository, LotterySettingsHistoryRepository>();
         services.AddSingleton<IEventDetailsRepository, EventDetailsRepository>();
         services.AddSingleton<IEventTemplateRepository, EventTemplateRepository>();
+    }
+
+    /// <summary>
+    ///     Registers a repository under its interface and as an <see cref="IIndexedRepository" />, one instance for both,
+    ///     so the index migration covers it without being edited.
+    /// </summary>
+    private static void AddIndexedRepository<TService, TImplementation>(this IServiceCollection services)
+        where TService : class, IIndexedRepository
+        where TImplementation : class, TService
+    {
+        services.AddSingleton<TImplementation>();
+        services.AddSingleton<TService>(provider => provider.GetRequiredService<TImplementation>());
+        services.AddSingleton<IIndexedRepository>(provider => provider.GetRequiredService<TImplementation>());
     }
 
     public static void AddApiServices(this IServiceCollection services)
@@ -62,7 +75,7 @@ public static class ServiceExtensions
         services.AddSingleton<IICalService, ICalService>();
 
         // Lottery data maintenance: the index migration and the one-time lottery_results backfill (§6, §12).
-        services.AddSingleton<ILotteryIndexInitializer, LotteryIndexInitializer>();
+        services.AddSingleton<IRepositoryIndexInitializer, RepositoryIndexInitializer>();
         services.AddSingleton<ILotteryArchiveBackfillService, LotteryArchiveBackfillService>();
 
         // Lottery settings precedence, validation and the settings audit trail (§7).
@@ -77,10 +90,11 @@ public static class ServiceExtensions
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ILotteryNumberGenerator, PrngLotteryNumberGenerator>();
         services.AddSingleton<ILotteryPotLedgerService, LotteryPotLedgerService>();
-        services.AddSingleton<ILotteryScheduleService, LotteryScheduleService>();
+        services.AddSingleton<ILotteryScheduleProvider, LotteryScheduleProvider>();
         services.AddSingleton<ILotteryAlertService, LotteryAlertService>();
         services.AddSingleton<ILotteryAnnouncementPublisher, LotteryAnnouncementPublisher>();
         services.AddSingleton<ILotteryAnnouncementPreviewer, LotteryAnnouncementPreviewer>();
+        services.AddSingleton<ILotteryPrizeAwarder, LotteryPrizeAwarder>();
         services.AddSingleton<ILotteryRoundRunner, LotteryRoundRunner>();
 
         // The admin page's read models and audited mutations (#114). It composes the engine above, so the admin API
@@ -96,8 +110,8 @@ public static class ServiceExtensions
 
         // The in-process scheduler. It is a singleton as well as a hosted service so tests and the admin page can
         // reach TickOnceAsync; removing the IHostedService registrations leaves the singleton intact.
-        services.AddSingleton<LotterySchedulerService>();
-        services.AddHostedService(provider => provider.GetRequiredService<LotterySchedulerService>());
+        services.AddSingleton<LotteryBackgroundService>();
+        services.AddHostedService(provider => provider.GetRequiredService<LotteryBackgroundService>());
     }
 
     public static void AddDiscordClient(this IServiceCollection services)

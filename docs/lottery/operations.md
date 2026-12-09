@@ -25,7 +25,7 @@ key as a no-op, so the command can run on every deployment. It fails loudly if a
 that violates a unique index (for example two `lottery_rounds` with the same `RoundKey`); fix the data first, then
 re-run.
 
-The same step is available in code as `ILotteryIndexInitializer.EnsureIndexesAsync()`.
+The same step is available in code as `IRepositoryIndexInitializer.EnsureIndexesAsync()`.
 
 ## The one-time `lottery_results` backfill
 

@@ -216,14 +216,13 @@ public class MemberServiceTests
     {
         // Arrange
         var discordIds = new List<ulong> { 123456789, 987654321, 555555555 };
-        var allMembers = new List<Member>
+        var matching = new List<Member>
         {
             new Member { DiscordId = "123456789" }.PopulateWithRandomData(),
-            new Member { DiscordId = "987654321" }.PopulateWithRandomData(),
-            new Member { DiscordId = "999999999" }.PopulateWithRandomData()
+            new Member { DiscordId = "987654321" }.PopulateWithRandomData()
         };
 
-        _memberRepositoryMock.Setup(x => x.GetAsync()).ReturnsAsync(allMembers);
+        _memberRepositoryMock.Setup(x => x.GetByDiscordIds(It.IsAny<IEnumerable<string>>())).ReturnsAsync(matching);
 
         // Act
         var result = await _memberService.GetByDiscordIds(discordIds);
@@ -234,7 +233,10 @@ public class MemberServiceTests
         result.Any(m => m.DiscordId == "123456789").ShouldBe(true);
         result.Any(m => m.DiscordId == "987654321").ShouldBe(true);
 
-        _memberRepositoryMock.Verify(x => x.GetAsync(), Times.Once());
+        // The filter runs in the database: only the requested ids are queried and the full list is never loaded.
+        _memberRepositoryMock.Verify(x => x.GetByDiscordIds(It.Is<IEnumerable<string>>(ids =>
+            ids.OrderBy(id => id).SequenceEqual(new[] { "123456789", "555555555", "987654321" }))), Times.Once());
+        _memberRepositoryMock.Verify(x => x.GetAsync(), Times.Never());
     }
 
     [Fact]

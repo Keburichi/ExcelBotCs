@@ -1,3 +1,4 @@
+using ExcelBotCs.Modules.Lottery;
 namespace ExcelBotCs.Services.Lottery.Records;
 
 /// <summary>
@@ -7,10 +8,10 @@ namespace ExcelBotCs.Services.Lottery.Records;
 ///     admin needs to act.
 /// </summary>
 public sealed record LotteryAlert(
-	string Title,
-	string? RoundKey = null,
-	string? FailedStep = null,
-	string? Error = null,
-	int Attempts = 0,
-	DateTime? NextRetryAt = null,
-	bool NeedsAdmin = true);
+    string Title,
+    string? RoundKey = null,
+    LotteryFailedStep? FailedStep = null,
+    string? Error = null,
+    int Attempts = 0,
+    DateTime? NextRetryAt = null,
+    bool NeedsAdmin = true);

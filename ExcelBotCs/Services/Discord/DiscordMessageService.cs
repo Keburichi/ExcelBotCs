@@ -141,13 +141,8 @@ public class DiscordMessageService : IDiscordMessageService
         if (channel == null)
             return null;
 
-        // The announcement must ping the configured lottery member role (spec §5.6); no @everyone and no stray
-        // mentions, so the allowed set is explicit.
-        return await channel.SendMessageAsync(message, allowedMentions: new AllowedMentions
-        {
-            AllowedTypes = AllowedMentionTypes.Roles | AllowedMentionTypes.Users,
-            RoleIds = _config.Value.LotteryMemberRoleId != 0 ? [_config.Value.LotteryMemberRoleId] : null
-        });
+        return await channel.SendMessageAsync(message,
+            allowedMentions: LotteryAllowedMentions.ForAnnouncement(_config.Value.LotteryMemberRoleId));
     }
 
     public async Task<IUserMessage?> PostDryRunAsync(string message)
@@ -167,9 +162,8 @@ public class DiscordMessageService : IDiscordMessageService
         if (channel == null)
             return null;
 
-        // Only the audience the composer rendered may be pinged (spec §5.7, §11); no roles, no @everyone.
         return await channel.SendMessageAsync(message,
-            allowedMentions: LotteryReminderComponents.MentionsFor(mentionedUserIds),
+            allowedMentions: LotteryAllowedMentions.ForReminder(mentionedUserIds),
             components: LotteryReminderComponents.Build(_webOptions.Value.BaseUrl));
     }
 
@@ -195,11 +189,7 @@ public class DiscordMessageService : IDiscordMessageService
         if (channel == null)
             return;
 
-        var allowedMentions = adminRoleId is { } roleId && roleId != 0
-            ? new AllowedMentions { AllowedTypes = AllowedMentionTypes.Roles, RoleIds = [roleId] }
-            : AllowedMentions.None;
-
-        await channel.SendMessageAsync(message, allowedMentions: allowedMentions);
+        await channel.SendMessageAsync(message, allowedMentions: LotteryAllowedMentions.ForAdminAlert(adminRoleId));
     }
 
     public async Task<IReadOnlyList<DiscordChannelMessage>> GetRecentLotteryChannelMessagesAsync(int limit = 50)
@@ -223,8 +213,10 @@ public class DiscordMessageService : IDiscordMessageService
 
     private async Task<ITextChannel?> GetLogOrLotteryChannelAsync()
     {
-        var channelId = _config.Value.LogChannel != 0 ? _config.Value.LogChannel : _config.Value.LotteryChannel;
-        return await GetTextChannelFromChannelId(channelId) as ITextChannel;
+        if (_config.Value.LogChannel != 0)
+            return await GetLogChannelAsync();
+
+        return await GetTextChannelFromChannelId(_config.Value.LotteryChannel) as ITextChannel;
     }
 
     public async Task<List<IMessage>> GetAnnouncementChannelMessagesAsync()

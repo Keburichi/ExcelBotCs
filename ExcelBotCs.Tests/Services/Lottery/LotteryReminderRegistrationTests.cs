@@ -15,30 +15,30 @@ namespace ExcelBotCs.Tests.Services.Lottery;
 [Collection("MongoDB")]
 public class LotteryReminderRegistrationTests : IntegrationTestBase
 {
-	public LotteryReminderRegistrationTests(MongoDbFixture fixture) : base(fixture)
-	{
-	}
+    public LotteryReminderRegistrationTests(MongoDbFixture fixture) : base(fixture)
+    {
+    }
 
-	[Fact]
-	public void TheReminderServiceResolvesFromTheHostContainer()
-	{
-		Factory.Services.GetRequiredService<ILotteryReminderService>()
-			.ShouldBeOfType<LotteryReminderService>();
-	}
+    [Fact]
+    public void TheReminderServiceResolvesFromTheHostContainer()
+    {
+        Factory.Services.GetRequiredService<ILotteryReminderService>()
+            .ShouldBeOfType<LotteryReminderService>();
+    }
 
-	[Fact]
-	public void TheSchedulerResolvesWithItsReminderDependency()
-	{
-		Factory.Services.GetRequiredService<LotterySchedulerService>().ShouldNotBeNull();
-	}
+    [Fact]
+    public void TheSchedulerResolvesWithItsReminderDependency()
+    {
+        Factory.Services.GetRequiredService<LotteryBackgroundService>().ShouldNotBeNull();
+    }
 
-	[Fact]
-	public async Task TheHostWiresTheStartupVerdictIntoTheReminderTick()
-	{
-		// The integration host removes the background startup check, so the verdict stays "pending". If the host did
-		// not inject it, the tick would fall through to the reminder toggle below and report `reminders-disabled`.
-		var outcome = await Factory.Services.GetRequiredService<ILotteryReminderService>().TickAsync();
+    [Fact]
+    public async Task TheHostWiresTheStartupVerdictIntoTheReminderTick()
+    {
+        // The integration host removes the background startup check, so the verdict stays "pending". If the host did
+        // not inject it, the tick would fall through to the reminder toggle below and report `reminders-disabled`.
+        var outcome = await Factory.Services.GetRequiredService<ILotteryReminderService>().TickAsync();
 
-		outcome.Disposition.ShouldBe(LotteryReminderDisposition.StartupPending);
-	}
+        outcome.Disposition.ShouldBe(LotteryReminderDisposition.StartupPending);
+    }
 }

@@ -20,74 +20,74 @@ namespace ExcelBotCs.HealthChecks;
 /// </summary>
 public static class HealthResponseWriter
 {
-	/// <summary>The content type of the report.</summary>
-	public const string ContentType = "application/json; charset=utf-8";
+    /// <summary>The content type of the report.</summary>
+    public const string ContentType = "application/json; charset=utf-8";
 
-	/// <summary>What a redacted data value reads as.</summary>
-	public const string Redacted = "[redacted]";
+    /// <summary>What a redacted data value reads as.</summary>
+    public const string Redacted = "[redacted]";
 
-	/// <summary>
-	///     Data keys that are never written to the anonymous report: they can carry raw exception text from a
-	///     dependency — the lottery round's <c>lastError</c> and the startup check's <c>problems</c> are the two that do
-	///     today. <c>/health</c> is unauthenticated, so no exception message leaves it; the admin status endpoint is the
-	///     surface for the detail.
-	/// </summary>
-	private static readonly HashSet<string> SensitiveDataKeys = new(StringComparer.OrdinalIgnoreCase)
-	{
-		"lastError", "problems", "exception", "error", "stackTrace"
-	};
+    /// <summary>
+    ///     Data keys that are never written to the anonymous report: they can carry raw exception text from a
+    ///     dependency — the lottery round's <c>lastError</c> and the startup check's <c>problems</c> are the two that do
+    ///     today. <c>/health</c> is unauthenticated, so no exception message leaves it; the admin status endpoint is the
+    ///     surface for the detail.
+    /// </summary>
+    private static readonly HashSet<string> SensitiveDataKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "lastError", "problems", "exception", "error", "stackTrace"
+    };
 
-	public static async Task WriteAsync(HttpContext context, HealthReport report)
-	{
-		// Rendered into a buffer first: Utf8JsonWriter flushes synchronously, and a host may (the test server does)
-		// forbid synchronous response streams.
-		using var buffer = new MemoryStream();
-		await using (var writer = new Utf8JsonWriter(buffer))
-		{
-			Write(writer, report);
-		}
+    public static async Task WriteAsync(HttpContext context, HealthReport report)
+    {
+        // Rendered into a buffer first: Utf8JsonWriter flushes synchronously, and a host may (the test server does)
+        // forbid synchronous response streams.
+        using var buffer = new MemoryStream();
+        await using (var writer = new Utf8JsonWriter(buffer))
+        {
+            Write(writer, report);
+        }
 
-		context.Response.ContentType = ContentType;
-		await context.Response.Body.WriteAsync(buffer.ToArray());
-	}
+        context.Response.ContentType = ContentType;
+        await context.Response.Body.WriteAsync(buffer.ToArray());
+    }
 
-	private static void Write(Utf8JsonWriter writer, HealthReport report)
-	{
-		writer.WriteStartObject();
+    private static void Write(Utf8JsonWriter writer, HealthReport report)
+    {
+        writer.WriteStartObject();
 
-		writer.WriteString("status", report.Status.ToString());
-		writer.WriteNumber("totalDurationMs", Math.Round(report.TotalDuration.TotalMilliseconds, 1));
+        writer.WriteString("status", report.Status.ToString());
+        writer.WriteNumber("totalDurationMs", Math.Round(report.TotalDuration.TotalMilliseconds, 1));
 
-		writer.WriteStartObject("checks");
-		foreach (var (name, entry) in report.Entries)
-		{
-			writer.WriteStartObject(name);
-			writer.WriteString("status", entry.Status.ToString());
+        writer.WriteStartObject("checks");
+        foreach (var (name, entry) in report.Entries)
+        {
+            writer.WriteStartObject(name);
+            writer.WriteString("status", entry.Status.ToString());
 
-			if (!string.IsNullOrWhiteSpace(entry.Description))
-				writer.WriteString("description", entry.Description);
+            if (!string.IsNullOrWhiteSpace(entry.Description))
+                writer.WriteString("description", entry.Description);
 
-			writer.WriteNumber("durationMs", Math.Round(entry.Duration.TotalMilliseconds, 1));
+            writer.WriteNumber("durationMs", Math.Round(entry.Duration.TotalMilliseconds, 1));
 
-			if (entry.Data.Count > 0)
-			{
-				writer.WriteStartObject("data");
-				foreach (var (key, value) in entry.Data)
-				{
-					writer.WritePropertyName(key);
-					if (SensitiveDataKeys.Contains(key))
-						writer.WriteStringValue(Redacted);
-					else
-						JsonSerializer.Serialize(writer, value);
-				}
+            if (entry.Data.Count > 0)
+            {
+                writer.WriteStartObject("data");
+                foreach (var (key, value) in entry.Data)
+                {
+                    writer.WritePropertyName(key);
+                    if (SensitiveDataKeys.Contains(key))
+                        writer.WriteStringValue(Redacted);
+                    else
+                        JsonSerializer.Serialize(writer, value);
+                }
 
-				writer.WriteEndObject();
-			}
+                writer.WriteEndObject();
+            }
 
-			writer.WriteEndObject();
-		}
+            writer.WriteEndObject();
+        }
 
-		writer.WriteEndObject();
-		writer.WriteEndObject();
-	}
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+    }
 }

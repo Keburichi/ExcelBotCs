@@ -34,7 +34,8 @@ run, not paused), **Dry run**, **Paused**, **Disabled** (`Lottery:Automation:Ena
 - **Run now** — runs the due round **live**, immediately, whatever the flags say. It is the escape hatch and it is
   irreversible: the draw, the winners, the ledger entries and the announcement are the real thing. A second click in
   the same week answers "already run" instead of drawing again. On a **voided** due round it is also the recovery: it
-  re-opens the round and draws the date again from the guesses that exist now (see **When something looks wrong**).
+  re-opens the round and draws the date again from the guesses frozen at the first draw, so a guess placed after
+  that draw counts for the next round, not this one (see **When something looks wrong**).
 - **Dry run now** — the same announcement as a real run, prefixed with `[DRY RUN]`, posted to the log channel with
   mentions suppressed. Nothing is written: no round, entries, winners or ledger, and guesses are not flushed.
 - **Skip week** — marks the upcoming round `skipped`. No draw, no pot change, guesses carry to the next round.
@@ -71,9 +72,12 @@ reminder** and an officer's `/lottery remind` still work.
   idempotency key, and the actor is recorded.
 - **Recent ledger** — newest first, paged with **Load more entries**. Every draw, correction and void appears here;
   the pot is always the newest entry's balance.
-- **Prize pool** — add an item, remove an in-pool item, or assign it to a specific winner. Items are indivisible and
-  are not Gil: adding, assigning or removing one does not touch the pot. An awarded item can only come back through
-  a forfeit.
+- **Prize pool** — add the items the next draw plays for before it runs. When the draw has exactly one winner, that
+  winner takes every item in the pool automatically and the announcement names them; with no winner the items stay
+  for the next draw. A shared win leaves the items in the pool and posts a log-channel notice: assign them by hand
+  here. You can also remove an in-pool item or assign one to a specific winner. Items are indivisible and are not
+  Gil: adding, assigning or removing one does not touch the pot. An awarded item comes back to the pool through a
+  forfeit or when its round is voided.
 - **Winner payouts** — every winner with guess, Gil prize, item chips and payout status. **Mark paid** and
   **Forfeit** are the manual records of the in-game trade; a forfeit returns the winner's prize items to the pool.
   Payout status is admin-only and never appears on the member history page.
@@ -139,7 +143,8 @@ round state, and the round state is what the alert is about. See
 Admin-only: this page, `api/lottery/admin/*`, the pot, payouts, prizes, templates, settings, skip/void/retry,
 dry-run and the manual run. Member-only: guess/change/view, the history page and the reminder opt-in. Officers keep
 the Discord slash commands `/lottery run`, `/lottery remind` and `/lottery award`. Every settings, pot, payout and
-prize action is audited with actor, time and old/new value or note.
+prize action is audited with actor, time and old/new value or note, and settings saves, prize removals and
+assignments and opt-in removals also post a notice to the log channel.
 
 ## Related
 

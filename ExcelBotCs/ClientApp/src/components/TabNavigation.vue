@@ -18,9 +18,13 @@ const props = withDefaults(defineProps<Props>(), {
 
 const route = useRoute()
 
+// The longest matching path wins, so a parent tab such as `/lottery` does not stay active on `/lottery/history`.
 const activeTab = computed(() => {
   const currentPath = route.path
-  return props.tabs.find(tab => currentPath.startsWith(tab.path))?.name || props.tabs[0]?.name
+  const matches = props.tabs.filter(tab => currentPath.startsWith(tab.path))
+  const best = matches.reduce<Tab | undefined>((longest, tab) =>
+    !longest || tab.path.length > longest.path.length ? tab : longest, undefined)
+  return best?.name || props.tabs[0]?.name
 })
 </script>
 

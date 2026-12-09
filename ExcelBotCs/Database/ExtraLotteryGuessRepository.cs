@@ -27,4 +27,9 @@ public class ExtraLotteryGuessRepository : BaseRepository<ExtraLotteryGuess>, IE
     {
         await Collection.DeleteManyAsync(_ => true);
     }
+
+    public Task<Dictionary<ulong, int>> CountByDiscordIdAsync()
+    {
+        return CountByAsync(g => g.DiscordId);
+    }
 }

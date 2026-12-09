@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery.Records;
 using ExcelBotCs.TestFramework.Database;
 using ExcelBotCs.Tests.Utils;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ExcelBotCs.Tests.HealthChecks;
@@ -40,8 +41,8 @@ public class LotteryHealthEndpointTests : IntegrationTestBase
         var data = lottery.GetProperty("data");
         data.GetProperty("degraded").GetBoolean().ShouldBeTrue();
         data.GetProperty("pendingRoundKey").GetString().ShouldBe("2026-07-28");
-        data.GetProperty("pendingStatus").GetString().ShouldBe(LotteryRoundStatus.Drawn);
-        data.GetProperty("failedStep").GetString().ShouldBe(LotteryFailedStep.Announcement);
+        data.GetProperty("pendingStatus").GetString().ShouldBe(LotteryRoundStatus.Drawn.ToWireValue());
+        data.GetProperty("failedStep").GetString().ShouldBe(LotteryFailedStep.Announcement.ToWireValue());
         // The anonymous report carries the coarse reason, never the raw exception text.
         data.GetProperty("lastErrorReason").GetString().ShouldBe("a Discord error is recorded");
         data.TryGetProperty("lastError", out _).ShouldBeFalse();

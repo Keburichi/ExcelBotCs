@@ -13,29 +13,29 @@ namespace ExcelBotCs.Utilities;
 /// </summary>
 public static class DiscordVisibleText
 {
-	private const string RoleMentionPattern = @"<@&\d+>";
-	private const string UserMentionPattern = @"<@!?\d+>";
-	private const string ChannelMentionPattern = @"<#\d+>";
-	private const string CustomEmojiPattern = @"<a?:([A-Za-z0-9_]+):\d+>";
+    private const string RoleMentionPattern = @"<@&\d+>";
+    private const string UserMentionPattern = @"<@!?\d+>";
+    private const string ChannelMentionPattern = @"<#\d+>";
+    private const string CustomEmojiPattern = @"<a?:([A-Za-z0-9_]+):\d+>";
 
-	private static readonly System.Text.RegularExpressions.Regex RoleMention = Compile(RoleMentionPattern);
-	private static readonly System.Text.RegularExpressions.Regex UserMention = Compile(UserMentionPattern);
-	private static readonly System.Text.RegularExpressions.Regex ChannelMention = Compile(ChannelMentionPattern);
-	private static readonly System.Text.RegularExpressions.Regex CustomEmoji = Compile(CustomEmojiPattern);
+    private static readonly System.Text.RegularExpressions.Regex RoleMention = Compile(RoleMentionPattern);
+    private static readonly System.Text.RegularExpressions.Regex UserMention = Compile(UserMentionPattern);
+    private static readonly System.Text.RegularExpressions.Regex ChannelMention = Compile(ChannelMentionPattern);
+    private static readonly System.Text.RegularExpressions.Regex CustomEmoji = Compile(CustomEmojiPattern);
 
-	/// <summary>The rendered length of a message: mentions become their glyph, custom emoji keep their name.</summary>
-	public static int Measure(string text)
-	{
-		var visible = RoleMention.Replace(text, "@");
-		visible = UserMention.Replace(visible, "@");
-		visible = ChannelMention.Replace(visible, "#");
-		visible = CustomEmoji.Replace(visible, ":$1:");
-		return visible.Length;
-	}
+    /// <summary>The rendered length of a message: mentions become their glyph, custom emoji keep their name.</summary>
+    public static int Measure(string text)
+    {
+        var visible = RoleMention.Replace(text, "@");
+        visible = UserMention.Replace(visible, "@");
+        visible = ChannelMention.Replace(visible, "#");
+        visible = CustomEmoji.Replace(visible, ":$1:");
+        return visible.Length;
+    }
 
-	private static System.Text.RegularExpressions.Regex Compile(string pattern)
-	{
-		return new System.Text.RegularExpressions.Regex(pattern,
-			System.Text.RegularExpressions.RegexOptions.Compiled);
-	}
+    private static System.Text.RegularExpressions.Regex Compile(string pattern)
+    {
+        return new System.Text.RegularExpressions.Regex(pattern,
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+    }
 }

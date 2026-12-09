@@ -1,3 +1,4 @@
+using System.Reflection;
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
@@ -17,252 +18,204 @@ namespace ExcelBotCs.Services.Lottery;
 /// </summary>
 public class LotterySettingsService : ILotterySettingsService
 {
-	private readonly ILotterySettingsHistoryRepository _historyRepository;
-	private readonly ILogger<LotterySettingsService> _logger;
-	private readonly IDiscordMessageService _messageService;
-	private readonly IOptions<LotteryOptions> _options;
-	private readonly ILotterySettingsRepository _settingsRepository;
+    private readonly ILotterySettingsRepository _settingsRepository;
+    private readonly ILotterySettingsHistoryRepository _historyRepository;
+    private readonly IOptions<LotteryOptions> _options;
+    private readonly IDiscordMessageService _messageService;
+    private readonly TimeProvider _time;
+    private readonly ILogger<LotterySettingsService> _logger;
 
-	public LotterySettingsService(
-		ILotterySettingsRepository settingsRepository,
-		ILotterySettingsHistoryRepository historyRepository,
-		IOptions<LotteryOptions> options,
-		IDiscordMessageService messageService,
-		ILogger<LotterySettingsService> logger)
-	{
-		_settingsRepository = settingsRepository;
-		_historyRepository = historyRepository;
-		_options = options;
-		_messageService = messageService;
-		_logger = logger;
-	}
+    public LotterySettingsService(
+        ILotterySettingsRepository settingsRepository,
+        ILotterySettingsHistoryRepository historyRepository,
+        IOptions<LotteryOptions> options,
+        IDiscordMessageService messageService,
+        TimeProvider time,
+        ILogger<LotterySettingsService> logger)
+    {
+        _settingsRepository = settingsRepository;
+        _historyRepository = historyRepository;
+        _options = options;
+        _messageService = messageService;
+        _time = time;
+        _logger = logger;
+    }
 
-	public async Task<LotteryEffectiveSettings> GetEffectiveAsync(CancellationToken cancellationToken = default)
-	{
-		var stored = await _settingsRepository.GetSingletonAsync();
-		return BuildEffective(stored);
-	}
+    /// <summary>Concurrent admin saves are rare; this only bounds a pathological loop.</summary>
+    private const int MaxSaveAttempts = 5;
 
-	public async Task<string?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default)
-	{
-		var stored = await _settingsRepository.GetSingletonAsync();
-		return stored?.LastDryRunRoundKey;
-	}
+    /// <summary>The audited fields, in declaration order; the history keys are their names ("RunTime").</summary>
+    private static readonly PropertyInfo[] ValueProperties =
+        typeof(LotterySettingsValues).GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
-	public async Task MarkDryRunRoundAsync(string roundKey, CancellationToken cancellationToken = default)
-	{
-		// A dry-run marker is scheduler bookkeeping, not an operational setting: it writes no history row and no audit
-		// notice, and it never changes the effective settings.
-		await _settingsRepository.SetLastDryRunRoundKeyAsync(roundKey);
-	}
+    public async Task<LotteryEffectiveSettings> GetEffectiveAsync(CancellationToken cancellationToken = default)
+    {
+        return BuildEffective(await _settingsRepository.GetSingletonAsync());
+    }
 
-	public async Task<LotterySettingsSaveResult> SaveAsync(LotterySettingsUpdate update, ulong? actorDiscordId,
-		CancellationToken cancellationToken = default)
-	{
-		// A blank template means "use the default" (the admin form sends an empty field after a reset), so the
-		// defaults are applied before validation: an empty field is never an invalid template.
-		var request = WithTemplateDefaults(update);
-		var errors = LotterySettingsValidator.Validate(request);
-		if (errors.Count > 0)
-			return LotterySettingsSaveResult.Rejected(errors);
+    public async Task<string?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default)
+    {
+        return (await _settingsRepository.GetSingletonAsync())?.LastDryRunRoundKey;
+    }
 
-		var stored = await _settingsRepository.GetSingletonAsync();
-		var storedValues = LotterySettingsValidator.Normalize(request);
-		var before = BuildEffective(stored);
+    public Task MarkDryRunRoundAsync(string roundKey, CancellationToken cancellationToken = default)
+    {
+        // A dry-run marker is scheduler bookkeeping, not an operational setting: it writes no history row and no audit
+        // notice, and it never changes the effective settings.
+        return _settingsRepository.SetLastDryRunRoundKeyAsync(roundKey);
+    }
 
-		// A save is a no-op when it would not change an effective value (so rewriting "tuesday" as "Tuesday" is not
-		// an audited change) and would not repair anything in the document. A stored document that needed repair is
-		// always rewritten: the admin form is prefilled from the repaired values, so saving it unchanged must clear
-		// the degraded state instead of leaving the bad values in place forever.
-		if (before.ToUpdate() == storedValues && before.InvalidFields.Count == 0)
-			return LotterySettingsSaveResult.Unchanged(before);
+    public async Task<LotteryCommandResult<LotteryEffectiveSettings>> SaveAsync(LotterySettingsValues values,
+        ulong? actorDiscordId, CancellationToken cancellationToken = default)
+    {
+        // A blank template means "use the default" (the admin form sends an empty field after a reset), so the
+        // defaults are applied before validation: an empty field is never an invalid template.
+        var request = WithTemplateDefaults(values);
+        var errors = LotterySettingsValidator.Validate(request);
+        if (errors.Count > 0) return LotteryCommand.Invalid(errors, "Some settings are invalid; nothing was saved.");
 
-		var version = (stored?.Version ?? 0) + 1;
-		var changedAt = DateTime.UtcNow;
+        var storedValues = LotterySettingsValidator.Normalize(request);
 
-		var settings = ToDocument(storedValues);
-		settings.Version = version;
-		settings.UpdatedByDiscordId = actorDiscordId;
+        // Optimistic concurrency on Version: two admins saving at once both read version N, only one write to N+1 can
+        // match, and the other re-reads and recomputes its audit row against the winner's values.
+        for (var attempt = 1;; attempt++)
+        {
+            var stored = await _settingsRepository.GetSingletonAsync();
+            var before = BuildEffective(stored);
 
-		// The dry-run marker is scheduler bookkeeping that lives in the same singleton; a settings save must not clear it.
-		settings.LastDryRunRoundKey = stored?.LastDryRunRoundKey;
-		await _settingsRepository.SaveAsync(settings);
+            // A save is a no-op when it would not change an effective value (so rewriting "tuesday" as "Tuesday" is not
+            // an audited change) and would not repair anything in the document. A stored document that needed repair is
+            // always rewritten: the admin form is prefilled from the repaired values, so saving it unchanged must clear
+            // the degraded state instead of leaving the bad values in place forever.
+            if (before.Values == storedValues && before.InvalidFields.Count == 0)
+                return LotteryCommand.Ok(LotteryCommandCode.Unchanged, "The settings are already saved.", before);
 
-		// The audit "old" side is what was really stored, so a repair is traceable ("Funday" -> "Tuesday").
-		var oldValues = stored is null ? before.ToUpdate() : ToUpdateFromDocument(stored);
-		var history = BuildHistory(storedValues, oldValues, version, actorDiscordId, changedAt);
-		await _historyRepository.CreateAsync(history);
+            var expectedVersion = stored?.Version ?? 0;
+            var settings = new LotterySettings
+            {
+                Values = storedValues,
+                Version = expectedVersion + 1,
+                UpdatedByDiscordId = actorDiscordId,
+                // Scheduler bookkeeping in the same singleton: TrySaveAsync never writes it, and the returned effective
+                // values carry the stored one.
+                LastDryRunRoundKey = stored?.LastDryRunRoundKey
+            };
 
-		await PostAuditNoticeAsync(history);
+            if (!await _settingsRepository.TrySaveAsync(settings, expectedVersion))
+            {
+                if (attempt >= MaxSaveAttempts)
+                    throw new InvalidOperationException(
+                        $"The lottery settings changed {attempt} times while saving; try again.");
 
-		// The effective values come from the document that was just stored, so the caller sees the new version.
-		return LotterySettingsSaveResult.Saved(BuildEffective(settings));
-	}
+                _logger.LogInformation("Lottery settings version {Version} was taken by a concurrent save; retrying",
+                    settings.Version);
+                continue;
+            }
 
-	private LotteryEffectiveSettings BuildEffective(LotterySettings? stored)
-	{
-		if (stored is null)
-			return BuildEffective(LotterySettingsUpdate.FromDefaults(), 0, null, []);
+            // The audit "old" side is what was really stored, so a repair is traceable ("Funday" -> "Tuesday").
+            var history = BuildHistory(storedValues, stored?.Values ?? before.Values, settings.Version,
+                actorDiscordId, _time.GetUtcNow().UtcDateTime);
+            await _historyRepository.CreateAsync(history);
 
-		var invalidFields = new List<string>();
+            await PostAuditNoticeAsync(history);
 
-		string Schedule(LotteryFieldValidation validation, string field, string fallback)
-		{
-			if (validation.IsValid) return validation.Normalized;
-			invalidFields.Add(field);
-			return fallback;
-		}
+            // The effective values come from the document that was just stored, so the caller sees the new version.
+            return LotteryCommand.Ok(LotteryCommandCode.Updated, $"Lottery settings v{settings.Version} were saved.",
+                BuildEffective(settings));
+        }
+    }
 
-		var values = new LotterySettingsUpdate(
-			Schedule(LotterySettingsValidator.ValidateDay(stored.RunDay), "RunDay", LotterySettingsDefaults.RunDay),
-			Schedule(LotterySettingsValidator.ValidateTime(stored.RunTime), "RunTime",
-				LotterySettingsDefaults.RunTime),
-			Schedule(LotterySettingsValidator.ValidateTimezone(stored.RunTimezone), "RunTimezone",
-				LotterySettingsDefaults.RunTimezone),
-			Schedule(LotterySettingsValidator.ValidateDay(stored.ReminderDay), "ReminderDay",
-				LotterySettingsDefaults.ReminderDay),
-			Schedule(LotterySettingsValidator.ValidateTime(stored.ReminderTime), "ReminderTime",
-				LotterySettingsDefaults.ReminderTime),
-			Schedule(LotterySettingsValidator.ValidateTimezone(stored.ReminderTimezone), "ReminderTimezone",
-				LotterySettingsDefaults.ReminderTimezone),
-			stored.RemindersEnabled,
-			stored.PauseAutomation,
-			// Result-template rules belong to #111; a stored template that is present is returned as stored.
-			string.IsNullOrWhiteSpace(stored.WinTemplate) ? LotterySettingsDefaults.WinTemplate : stored.WinTemplate,
-			string.IsNullOrWhiteSpace(stored.NoWinTemplate)
-				? LotterySettingsDefaults.NoWinTemplate
-				: stored.NoWinTemplate);
+    private LotteryEffectiveSettings BuildEffective(LotterySettings? stored)
+    {
+        var defaults = LotterySettingsValues.Defaults;
+        var values = stored?.Values ?? defaults;
+        var invalidFields = new List<string>();
 
-		return BuildEffective(values, stored.Version, stored.UpdatedByDiscordId, invalidFields);
-	}
+        string Repair(LotteryFieldValidation validation, string field, string fallback)
+        {
+            if (validation.IsValid) return validation.Normalized;
+            invalidFields.Add(field);
+            return fallback;
+        }
 
-	private LotteryEffectiveSettings BuildEffective(LotterySettingsUpdate values, int version, ulong? updatedBy,
-		IReadOnlyList<string> invalidFields)
-	{
-		var automation = _options.Value.Automation;
+        var repaired = values with
+        {
+            RunDay = Repair(LotterySettingsValidator.ValidateDay(values.RunDay), nameof(values.RunDay),
+                defaults.RunDay),
+            RunTime = Repair(LotterySettingsValidator.ValidateTime(values.RunTime), nameof(values.RunTime),
+                defaults.RunTime),
+            RunTimezone = Repair(LotterySettingsValidator.ValidateTimezone(values.RunTimezone),
+                nameof(values.RunTimezone), defaults.RunTimezone),
+            ReminderDay = Repair(LotterySettingsValidator.ValidateDay(values.ReminderDay), nameof(values.ReminderDay),
+                defaults.ReminderDay),
+            ReminderTime = Repair(LotterySettingsValidator.ValidateTime(values.ReminderTime),
+                nameof(values.ReminderTime), defaults.ReminderTime),
+            ReminderTimezone = Repair(LotterySettingsValidator.ValidateTimezone(values.ReminderTimezone),
+                nameof(values.ReminderTimezone), defaults.ReminderTimezone),
+            // Result-template rules belong to #111; a stored template that is present is returned as stored.
+            WinTemplate = string.IsNullOrWhiteSpace(values.WinTemplate) ? defaults.WinTemplate : values.WinTemplate,
+            NoWinTemplate = string.IsNullOrWhiteSpace(values.NoWinTemplate)
+                ? defaults.NoWinTemplate
+                : values.NoWinTemplate
+        };
 
-		return new LotteryEffectiveSettings(
-			values.RunDay,
-			values.RunTime,
-			values.RunTimezone,
-			values.ReminderDay,
-			values.ReminderTime,
-			values.ReminderTimezone,
-			values.RemindersEnabled,
-			values.PauseAutomation,
-			values.WinTemplate,
-			values.NoWinTemplate,
-			version,
-			updatedBy,
-			automation.Enabled,
-			automation.DryRun,
-			automation.BasePot,
-			automation.WeeklyIncrement,
-			invalidFields);
-	}
+        var automation = _options.Value.Automation;
+        return new LotteryEffectiveSettings(repaired, stored?.Version ?? 0, stored?.UpdatedByDiscordId,
+            automation.Enabled, automation.DryRun, automation.BasePot, automation.WeeklyIncrement, invalidFields);
+    }
 
-	private static LotterySettingsUpdate WithTemplateDefaults(LotterySettingsUpdate update)
-	{
-		return update with
-		{
-			WinTemplate = string.IsNullOrWhiteSpace(update.WinTemplate)
-				? LotterySettingsDefaults.WinTemplate
-				: update.WinTemplate,
-			NoWinTemplate = string.IsNullOrWhiteSpace(update.NoWinTemplate)
-				? LotterySettingsDefaults.NoWinTemplate
-				: update.NoWinTemplate
-		};
-	}
+    private static LotterySettingsValues WithTemplateDefaults(LotterySettingsValues values)
+    {
+        return values with
+        {
+            WinTemplate = string.IsNullOrWhiteSpace(values.WinTemplate)
+                ? LotterySettingsDefaults.WinTemplate
+                : values.WinTemplate,
+            NoWinTemplate = string.IsNullOrWhiteSpace(values.NoWinTemplate)
+                ? LotterySettingsDefaults.NoWinTemplate
+                : values.NoWinTemplate
+        };
+    }
 
-	private static LotterySettings ToDocument(LotterySettingsUpdate values)
-	{
-		return new LotterySettings
-		{
-			RunDay = values.RunDay,
-			RunTime = values.RunTime,
-			RunTimezone = values.RunTimezone,
-			ReminderDay = values.ReminderDay,
-			ReminderTime = values.ReminderTime,
-			ReminderTimezone = values.ReminderTimezone,
-			RemindersEnabled = values.RemindersEnabled,
-			PauseAutomation = values.PauseAutomation,
-			WinTemplate = values.WinTemplate,
-			NoWinTemplate = values.NoWinTemplate
-		};
-	}
+    /// <summary>One audit row holding only the fields whose value changed, old and new side by side.</summary>
+    private static LotterySettingsHistory BuildHistory(LotterySettingsValues after, LotterySettingsValues before,
+        int version, ulong? actorDiscordId, DateTime changedAt)
+    {
+        var oldValues = new Dictionary<string, object?>();
+        var newValues = new Dictionary<string, object?>();
 
-	/// <summary>The values as stored, without validation or normalization, for the audit "old" side.</summary>
-	private static LotterySettingsUpdate ToUpdateFromDocument(LotterySettings stored)
-	{
-		return new LotterySettingsUpdate(
-			stored.RunDay,
-			stored.RunTime,
-			stored.RunTimezone,
-			stored.ReminderDay,
-			stored.ReminderTime,
-			stored.ReminderTimezone,
-			stored.RemindersEnabled,
-			stored.PauseAutomation,
-			stored.WinTemplate,
-			stored.NoWinTemplate);
-	}
+        foreach (var property in ValueProperties)
+        {
+            var oldValue = property.GetValue(before);
+            var newValue = property.GetValue(after);
+            if (Equals(oldValue, newValue)) continue;
 
-	private static LotterySettingsHistory BuildHistory(LotterySettingsUpdate after, LotterySettingsUpdate before,
-		int version, ulong? actorDiscordId, DateTime changedAt)
-	{
-		var oldValues = new Dictionary<string, object?>();
-		var newValues = new Dictionary<string, object?>();
+            oldValues[property.Name] = oldValue;
+            newValues[property.Name] = newValue;
+        }
 
-		void Record(string field, object? oldValue, object? newValue)
-		{
-			if (Equals(oldValue, newValue)) return;
-			oldValues[field] = oldValue;
-			newValues[field] = newValue;
-		}
+        return new LotterySettingsHistory
+        {
+            SettingsKey = LotterySettings.SingletonKey,
+            Version = version,
+            ActorDiscordId = actorDiscordId,
+            ChangedAt = changedAt,
+            OldValues = oldValues,
+            NewValues = newValues
+        };
+    }
 
-		Record(nameof(before.RunDay), before.RunDay, after.RunDay);
-		Record(nameof(before.RunTime), before.RunTime, after.RunTime);
-		Record(nameof(before.RunTimezone), before.RunTimezone, after.RunTimezone);
-		Record(nameof(before.ReminderDay), before.ReminderDay, after.ReminderDay);
-		Record(nameof(before.ReminderTime), before.ReminderTime, after.ReminderTime);
-		Record(nameof(before.ReminderTimezone), before.ReminderTimezone, after.ReminderTimezone);
-		Record(nameof(before.RemindersEnabled), before.RemindersEnabled, after.RemindersEnabled);
-		Record(nameof(before.PauseAutomation), before.PauseAutomation, after.PauseAutomation);
-		Record(nameof(before.WinTemplate), before.WinTemplate, after.WinTemplate);
-		Record(nameof(before.NoWinTemplate), before.NoWinTemplate, after.NoWinTemplate);
+    private Task PostAuditNoticeAsync(LotterySettingsHistory history)
+    {
+        return LotteryAuditNotice.PostAsync(_messageService, _logger, FormatAuditNotice(history));
+    }
 
-		return new LotterySettingsHistory
-		{
-			SettingsKey = LotterySettings.SingletonKey,
-			Version = version,
-			ActorDiscordId = actorDiscordId,
-			ChangedAt = changedAt,
-			OldValues = oldValues,
-			NewValues = newValues
-		};
-	}
+    /// <summary>Concise and secret-free: which fields changed, by whom, at which version.</summary>
+    private static string FormatAuditNotice(LotterySettingsHistory history)
+    {
+        var fields = history.NewValues.Keys.Count == 0 ? "none" : string.Join(", ", history.NewValues.Keys);
 
-	private async Task PostAuditNoticeAsync(LotterySettingsHistory history)
-	{
-		try
-		{
-			var message = FormatAuditNotice(history);
-			await _messageService.PostInLogChannelAsync(message);
-		}
-		catch (Exception exception)
-		{
-			// The audit row is the record of truth; an unreachable Discord channel must not undo a saved change.
-			_logger.LogWarning(exception,
-				"Lottery settings v{Version} were saved but the audit notice could not be posted", history.Version);
-		}
-	}
-
-	/// <summary>Concise and secret-free: which fields changed, by whom, at which version.</summary>
-	private static string FormatAuditNotice(LotterySettingsHistory history)
-	{
-		var actor = history.ActorDiscordId is { } discordId ? $"<@{discordId}>" : "system";
-		var fields = history.NewValues.Keys.Count == 0 ? "none" : string.Join(", ", history.NewValues.Keys);
-
-		return $"Lottery settings v{history.Version} updated by {actor}: {fields}";
-	}
+        return $"Lottery settings v{history.Version} updated by {LotteryAuditNotice.Actor(history.ActorDiscordId)}: " +
+               fields;
+    }
 }

@@ -1,4 +1,6 @@
+using ExcelBotCs.Database;
 using ExcelBotCs.Models.Database;
+using MongoDB.Bson.Serialization.Attributes;
 
 namespace ExcelBotCs.Modules.Lottery;
 
@@ -8,11 +10,14 @@ namespace ExcelBotCs.Modules.Lottery;
 /// </summary>
 public class LotteryPrize : BaseEntity
 {
-	public string Name { get; set; } = string.Empty;
-	public string Status { get; set; } = LotteryPrizePoolStatus.InPool;
-	public ulong? AwardedToDiscordId { get; set; }
-	public string? AwardedToName { get; set; }
-	public string? AwardedRoundKey { get; set; }
-	public ulong? AddedByDiscordId { get; set; }
-	public DateTime AddedAt { get; set; }
+    public string Name { get; set; } = string.Empty;
+    [BsonSerializer(typeof(WireValueEnumSerializer<LotteryPrizePoolStatus>))]
+    public LotteryPrizePoolStatus Status { get; set; } = LotteryPrizePoolStatus.InPool;
+    public ulong? AwardedToDiscordId { get; set; }
+    public string? AwardedToName { get; set; }
+    public string? AwardedRoundKey { get; set; }
+    public ulong? AwardedByDiscordId { get; set; }
+    public DateTime? AwardedAt { get; set; }
+    public ulong? AddedByDiscordId { get; set; }
+    public DateTime AddedAt { get; set; }
 }

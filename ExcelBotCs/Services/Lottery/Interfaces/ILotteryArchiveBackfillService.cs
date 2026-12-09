@@ -9,5 +9,5 @@ namespace ExcelBotCs.Services.Lottery.Interfaces;
 /// </summary>
 public interface ILotteryArchiveBackfillService
 {
-	Task<LotteryBackfillResult> BackfillAsync();
+    Task<LotteryBackfillResult> BackfillAsync();
 }

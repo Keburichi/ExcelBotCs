@@ -52,8 +52,8 @@ alert link point at the operator's machine. Set `WebBaseUrl` to the public site 
 
 ## Operational settings and their defaults
 
-`lottery_settings` has exactly one document, `Key = "lottery"`. A missing document, a missing field or a field
-that fails validation all resolve to these defaults:
+`lottery_settings` has exactly one document, `Key = "lottery"`; the fields below live in its `Values` subdocument.
+A missing document, a missing field or a field that fails validation all resolve to these defaults:
 
 | Field | Default |
 |---|---|
@@ -197,11 +197,12 @@ probe contract.
 ## Contracts for the later tickets
 
 - Read settings only through `ILotterySettingsService.GetEffectiveAsync()` — never through
-  `ILotterySettingsRepository`. It returns `LotteryEffectiveSettings` (schedule + templates + `Version` + the
+  `ILotterySettingsRepository`. It returns `LotteryEffectiveSettings` (the repaired `Values` + `Version` + the
   deployment `AutomationEnabled` / `DryRun` / `BasePot` / `WeeklyIncrement` + `Status` + `InvalidFields`).
-- The admin API saves with `ILotterySettingsService.SaveAsync(LotterySettingsUpdate, ulong? actorDiscordId)`.
-  `LotterySettingsUpdate` is exactly the admin-editable field set; `LotterySettingsUpdate.FromDefaults()` and
-  `effective.ToUpdate()` are the "reset to default" and "prefill the form" values.
+- The admin API saves with `ILotterySettingsService.SaveAsync(LotterySettingsValues, ulong? actorDiscordId)`, which
+  answers with a `LotteryCommandResult` (`updated`, `unchanged` or `invalid`). `LotterySettingsValues` is exactly
+  the admin-editable field set and the stored `Values` subdocument; `LotterySettingsValues.Defaults` and
+  `effective.Values` are the "reset to default" and "prefill the form" values.
 - Constants: `LotterySettingsDefaults.*` (operational) and `LotteryAutomationOptions.*`
   (`Lottery:Automation:*`, deployment). Do not re-declare `1_000_000` or a day name anywhere else.
 - Alerts and notices use `IDiscordMessageService.PostInLogChannelAsync` (log channel, lottery-channel fallback).

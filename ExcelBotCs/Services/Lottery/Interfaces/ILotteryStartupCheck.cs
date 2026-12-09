@@ -8,6 +8,6 @@ namespace ExcelBotCs.Services.Lottery.Interfaces;
 /// </summary>
 public interface ILotteryStartupCheck
 {
-	/// <summary>Never throws; returns <see cref="LotteryStartupResult.IsDegraded" /> for any problem found.</summary>
-	Task<LotteryStartupResult> CheckAsync(CancellationToken cancellationToken = default);
+    /// <summary>Never throws; returns <see cref="LotteryStartupResult.IsDegraded" /> for any problem found.</summary>
+    Task<LotteryStartupResult> CheckAsync(CancellationToken cancellationToken = default);
 }

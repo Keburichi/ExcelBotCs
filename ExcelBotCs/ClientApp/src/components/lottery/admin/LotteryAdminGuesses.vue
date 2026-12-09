@@ -150,11 +150,10 @@ async function award() {
 </template>
 
 <style scoped>
+/* The global glass .card supplies the surface; this only sets the panel layout. */
 .card {
+  display: block;
   padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
   max-width: 40rem;
 }
 

@@ -128,14 +128,14 @@ export interface LotteryFieldError {
   Message: string
 }
 
-export interface PotAdjustmentRequest {
+export interface PotCorrectionRequest {
   Amount: number
   Reason: string
   Direction: 'increase' | 'decrease'
   IdempotencyKey: string | null
 }
 
-export interface PotAdjustmentResponse {
+export interface PotCorrectionResponse {
   Success: boolean
   Replayed: boolean
   Balance: number

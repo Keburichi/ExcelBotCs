@@ -11,10 +11,10 @@ import type {
   LotterySettingsSaveRequest,
   LotterySettingsSaveResponse,
   ManualActionResponse,
-  PotAdjustmentRequest,
-  PotAdjustmentResponse,
   PayoutUpdateRequest,
   PayoutUpdateResponse,
+  PotCorrectionRequest,
+  PotCorrectionResponse,
   PrizeResponse,
   ReminderTestResponse,
 } from './lottery.admin.types'
@@ -25,6 +25,7 @@ import type {
   LotteryHistoryPage,
   ReminderPreference,
 } from './lottery.types'
+import type { HttpOutcome } from '@/services/http'
 import { MembersApi } from '@/features/members/members.api'
 import { http, httpOutcome } from '@/services/http'
 
@@ -33,10 +34,8 @@ import { http, httpOutcome } from '@/services/http'
  * endpoints answer expected failures with typed bodies (a field error, a disposition, a code), so the page needs the
  * body on a non-2xx response and `http` — which throws on one — would discard it.
  */
-export interface AdminApiResult<T> {
-  Ok: boolean
-  Status: number
-  Data: T | null
+export interface AdminApiResult<T> extends HttpOutcome<T> {
+  /** The sentence the page shows on a failure; empty on success. */
   Message: string
 }
 
@@ -80,7 +79,7 @@ export const LotteryApi = {
   setReminders: (enabled: boolean) =>
     http<ReminderPreference>('/api/lottery/reminders', {
       method: 'PUT',
-      body: JSON.stringify({ enabled }),
+      body: JSON.stringify({ Enabled: enabled }),
     }),
   // Return FC member names as a simple string[] for the UI autocomplete.
   // We map Member objects to a displayable name, preferring PlayerName, then DiscordName.
@@ -113,8 +112,8 @@ export const LotteryAdminApi = {
       method: 'PUT',
       body: JSON.stringify(request),
     }),
-  adjustPot: (request: PotAdjustmentRequest) =>
-    adminRequest<PotAdjustmentResponse>('/api/lottery/admin/pot', {
+  correctPot: (request: PotCorrectionRequest) =>
+    adminRequest<PotCorrectionResponse>('/api/lottery/admin/pot', {
       method: 'POST',
       body: JSON.stringify(request),
     }),
@@ -186,9 +185,7 @@ async function adminRequest<T>(input: RequestInfo, init?: RequestInit): Promise<
   const outcome = await httpOutcome<T>(input, init)
 
   return {
-    Ok: outcome.Ok,
-    Status: outcome.Status,
-    Data: outcome.Data,
+    ...outcome,
     Message: outcome.Ok
       ? ''
       : outcome.Unreachable

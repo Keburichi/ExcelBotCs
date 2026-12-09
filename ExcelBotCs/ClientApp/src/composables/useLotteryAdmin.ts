@@ -216,13 +216,13 @@ async function setPause(paused: boolean): Promise<boolean> {
 
 // --- Pot, ledger, prizes and payouts ----------------------------------------------------------------------------
 
-async function adjustPot(amount: number, direction: 'increase' | 'decrease', reason: string): Promise<boolean> {
+async function correctPot(amount: number, direction: 'increase' | 'decrease', reason: string): Promise<boolean> {
   clearMessages()
   busy.value = true
   try {
     // The key is minted per submit so a double click cannot move the pot twice, while the retry of the same unedited
     // form still replays the stored entry.
-    const result = await LotteryAdminApi.adjustPot({
+    const result = await LotteryAdminApi.correctPot({
       Amount: amount,
       Reason: reason,
       Direction: direction,
@@ -232,7 +232,7 @@ async function adjustPot(amount: number, direction: 'increase' | 'decrease', rea
     if (!result.Ok) {
       if (result.Data?.Errors?.length)
         applyFieldErrors(result.Data.Errors)
-      error.value = result.Message || 'The adjustment was rejected.'
+      error.value = result.Message || 'The correction was rejected.'
       return false
     }
 
@@ -240,7 +240,7 @@ async function adjustPot(amount: number, direction: 'increase' | 'decrease', rea
     const applied = result.Data?.AppliedAmount ?? 0
     notice.value = applied === 0
       ? 'The pot is already at the 1,000,000 Gil floor, so nothing moved. The attempt is in the ledger.'
-      : 'The pot was adjusted. The ledger has the entry.'
+      : 'The pot was corrected. The ledger has the entry.'
     return true
   }
   finally {
@@ -294,8 +294,7 @@ async function loadMorePayouts(): Promise<void> {
   }
 }
 
-async function updatePayout(roundKey: string, winnerId: string, next: LotteryPayoutStatus,
-  note: string | null): Promise<boolean> {
+async function updatePayout(roundKey: string, winnerId: string, next: LotteryPayoutStatus, note: string | null): Promise<boolean> {
   return mutate(async () => {
     const result = await LotteryAdminApi.updatePayout(roundKey, winnerId, { Status: next, Note: note })
     return { Ok: result.Ok, Message: result.Data?.Message ?? result.Message }
@@ -374,7 +373,7 @@ async function runNow(): Promise<boolean> {
   })
 }
 
-async function skipWeek(reason: string): Promise<boolean> {
+async function skipRound(reason: string): Promise<boolean> {
   return mutate(async () => {
     const result = await LotteryAdminApi.skip(reason)
     return { Ok: result.Ok, Message: result.Data?.Message ?? result.Message }
@@ -439,7 +438,7 @@ export function useLotteryAdmin() {
     refreshAfterMutation,
     saveSettings,
     setPause,
-    adjustPot,
+    correctPot,
     loadMoreLedger,
     setPayoutFilter,
     loadMorePayouts,
@@ -452,7 +451,7 @@ export function useLotteryAdmin() {
     openPreview,
     closePreview,
     runNow,
-    skipWeek,
+    skipRound,
     voidLastDraw,
     retryAnnouncement,
     dryRunNow,

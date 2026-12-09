@@ -19,7 +19,7 @@ public class LotteryService : ILotteryService
     private readonly ILotteryAwardRepository _awards;
     private readonly ILotteryRoundRepository _rounds;
     private readonly ILotteryRoundRunner _runner;
-    private readonly ILotteryScheduleService _schedule;
+    private readonly ILotteryScheduleProvider _schedule;
 
     public LotteryService(Prng rng,
         ILotteryGuessRepository lotteryGuessRepository,
@@ -28,7 +28,7 @@ public class LotteryService : ILotteryService
         ILotteryRoundRunner runner,
         ILotteryRoundRepository roundRepository,
         ILotteryAwardRepository awardRepository,
-        ILotteryScheduleService scheduleService)
+        ILotteryScheduleProvider scheduleProvider)
     {
         _rng = rng;
         _memberService = memberService;
@@ -38,7 +38,7 @@ public class LotteryService : ILotteryService
         _runner = runner;
         _rounds = roundRepository;
         _awards = awardRepository;
-        _schedule = scheduleService;
+        _schedule = scheduleProvider;
     }
 
     public async Task<IGuessResponse> GuessAsync(ulong discordUserId, int number)
@@ -128,8 +128,7 @@ public class LotteryService : ILotteryService
 
     public async Task<WhoGuessedResponse> WhoGuessedAsync(int number)
     {
-        var allGuesses = await _lotteryGuesses.GetAsync();
-        var currentGuesses = allGuesses.Where(g => g.Number == number).ToList();
+        var currentGuesses = await _lotteryGuesses.GetByNumberAsync(number);
 
         var discordUserIds = currentGuesses.Select(guess => guess.DiscordId).ToList();
         var members = await _memberService.GetByDiscordIds(discordUserIds);
@@ -219,13 +218,13 @@ public class LotteryService : ILotteryService
     }
 
     /// <summary>
-    ///     Once a round owns the guess set — drawing, announcing or blocked on a failure — guessing is refused instead
-    ///     of racing the draw or being flushed away by the cleanup. The caller gets a typed response, not an exception.
+    ///     While a draw freezes the guess set, guessing is refused instead of racing it. The caller gets a typed
+    ///     response, not an exception.
     /// </summary>
     private async Task<bool> IsRunInFlightAsync()
     {
         var blocking = await _rounds.GetNewestBlockingAsync();
-        return blocking is not null && LotteryRoundStatus.BlocksGuessing(blocking.Status);
+        return blocking is not null && blocking.Status.BlocksGuessing();
     }
 
     #region Guess

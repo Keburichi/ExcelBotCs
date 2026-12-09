@@ -9,6 +9,7 @@ using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
 using ExcelBotCs.TestFramework.Database;
 using ExcelBotCs.Tests.Utils;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -19,7 +20,7 @@ namespace ExcelBotCs.Tests.Controllers;
 /// <summary>
 ///     A whole scheduled round through the in-memory host (spec §5.1, §5.3, §5.6, §5.10; criteria 2, 3, 5, 9, 13, 15,
 ///     17 and 25). Nothing here calls the round engine directly: a member guesses through the member API, the fake clock
-///     is placed on the configured Europe/Berlin run instant, and the host's own <see cref="LotterySchedulerService" />
+///     is placed on the configured Europe/Berlin run instant, and the host's own <see cref="LotteryBackgroundService" />
 ///     tick has to draw, pay, post, complete and schedule the next round. Everything is then read back through the same
 ///     HTTP surfaces the admin page and the history page use.
 /// </summary>
@@ -79,7 +80,7 @@ public class LotteryScheduledRoundAcceptanceTests : IntegrationTestBase
         status.AutomationStatus.ShouldBe(LotteryAutomationStatus.LiveKind);
         status.LatestRound.ShouldNotBeNull();
         status.LatestRound!.RoundKey.ShouldBe("2026-11-10");
-        status.LatestRound.Status.ShouldBe(LotteryRoundStatus.Completed);
+        status.LatestRound.Status.ShouldBe(LotteryRoundStatus.Completed.ToWireValue());
         status.LatestRound.WinningNumber.ShouldBe(42);
         status.LatestRound.AnnouncementMessageId.ShouldNotBeNullOrWhiteSpace();
         status.PendingRound.ShouldBeNull();
@@ -147,7 +148,7 @@ public class LotteryScheduledRoundAcceptanceTests : IntegrationTestBase
 
     private async Task TickAsync()
     {
-        await Factory.Services.GetRequiredService<LotterySchedulerService>().TickOnceAsync();
+        await Factory.Services.GetRequiredService<LotteryBackgroundService>().TickOnceAsync();
     }
 
     /// <summary>Every announcement text that reached the fake Discord lottery channel, in call order.</summary>

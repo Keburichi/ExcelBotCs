@@ -6,5 +6,5 @@ namespace ExcelBotCs.Services.Lottery.Interfaces;
 /// </summary>
 public interface ILotteryNumberGenerator
 {
-	int DrawWinningNumber();
+    int DrawWinningNumber();
 }

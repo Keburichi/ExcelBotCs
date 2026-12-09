@@ -14,65 +14,62 @@ namespace ExcelBotCs.Services.Lottery;
 /// </summary>
 public class LotteryAnnouncementPreviewer : ILotteryAnnouncementPreviewer
 {
-	private readonly IOptions<DiscordBotOptions> _discordOptions;
-	private readonly ILotteryPotLedgerService _pot;
-	private readonly ILotteryPrizePoolRepository _prizes;
-	private readonly ILotterySettingsService _settings;
-	private readonly IOptions<WebBaseUrlOptions> _webOptions;
+    private readonly IOptions<DiscordBotOptions> _discordOptions;
+    private readonly ILotteryPotLedgerService _pot;
+    private readonly ILotteryPrizePoolRepository _prizes;
+    private readonly ILotterySettingsService _settings;
+    private readonly IOptions<WebBaseUrlOptions> _webOptions;
 
-	public LotteryAnnouncementPreviewer(
-		ILotterySettingsService settings,
-		ILotteryPotLedgerService pot,
-		ILotteryPrizePoolRepository prizes,
-		IOptions<DiscordBotOptions> discordOptions,
-		IOptions<WebBaseUrlOptions> webOptions)
-	{
-		_settings = settings;
-		_pot = pot;
-		_prizes = prizes;
-		_discordOptions = discordOptions;
-		_webOptions = webOptions;
-	}
+    public LotteryAnnouncementPreviewer(
+        ILotterySettingsService settings,
+        ILotteryPotLedgerService pot,
+        ILotteryPrizePoolRepository prizes,
+        IOptions<DiscordBotOptions> discordOptions,
+        IOptions<WebBaseUrlOptions> webOptions)
+    {
+        _settings = settings;
+        _pot = pot;
+        _prizes = prizes;
+        _discordOptions = discordOptions;
+        _webOptions = webOptions;
+    }
 
-	public async Task<LotteryAnnouncementPreview> RenderAsync(string variant,
-		CancellationToken cancellationToken = default)
-	{
-		if (!LotteryAnnouncementVariant.IsKnown(variant))
-			throw new ArgumentException(
-				$"Unknown announcement variant '{variant}'. Use '{LotteryAnnouncementVariant.Win}' or " +
-				$"'{LotteryAnnouncementVariant.NoWin}'.", nameof(variant));
+    public async Task<LotteryAnnouncementPreview> RenderAsync(string variant,
+        CancellationToken cancellationToken = default)
+    {
+        if (!LotteryAnnouncementVariant.IsKnown(variant))
+            throw new ArgumentException(
+                $"Unknown announcement variant '{variant}'. Use '{LotteryAnnouncementVariant.Win}' or " +
+                $"'{LotteryAnnouncementVariant.NoWin}'.", nameof(variant));
 
-		var settings = await _settings.GetEffectiveAsync(cancellationToken);
-		var deployment = LotteryAnnouncementDeployment.From(_discordOptions.Value, _webOptions.Value, settings);
+        var settings = await _settings.GetEffectiveAsync(cancellationToken);
+        var deployment = LotteryAnnouncementDeployment.From(_discordOptions.Value, _webOptions.Value, settings);
 
-		var pot = await _pot.GetBalanceAsync(settings.BasePot, cancellationToken);
-		var poolPrizes = await LotteryPrizePoolNames.InPoolAsync(_prizes, cancellationToken);
+        var pot = await _pot.GetBalanceAsync(settings.BasePot, cancellationToken);
+        var poolPrizes = await LotteryPrizePoolNames.InPoolAsync(_prizes);
 
-		var request = variant == LotteryAnnouncementVariant.Win
-			? WinRequest(settings, pot, poolPrizes)
-			: LotteryAnnouncementSamples.NoWinRequest(settings.NoWinTemplate,
-				currentPot: pot + settings.WeeklyIncrement, poolPrizes: poolPrizes);
+        var request = variant == LotteryAnnouncementVariant.Win
+            ? WinRequest(settings, pot, poolPrizes)
+            : LotteryAnnouncementSamples.NoWinRequest(settings.Values.NoWinTemplate,
+                currentPot: pot + settings.WeeklyIncrement, poolPrizes: poolPrizes);
 
-		var message = LotteryAnnouncementComposer.Compose(request with { Deployment = deployment });
+        var message = LotteryAnnouncementComposer.Compose(request with { Deployment = deployment });
 
-		return new LotteryAnnouncementPreview(variant, message.Text, message.VisibleLength);
-	}
+        return new LotteryAnnouncementPreview(variant, message.Text, message.VisibleLength);
+    }
 
-	private static LotteryAnnouncementRenderRequest WinRequest(LotteryEffectiveSettings settings, long pot,
-		IReadOnlyList<string> poolPrizes)
-	{
-		// The first pooled prize stands in as the winner's bonus item, so the {bonusItems} copy is visible in the
-		// preview; the pot summary then lists what is left in the pool.
-		var item = poolPrizes.FirstOrDefault();
-		var winner = item is null
-			? LotteryAnnouncementSamples.SampleWinnerWith()
-			: LotteryAnnouncementSamples.SampleWinnerWith(item);
+    private static LotteryAnnouncementRenderRequest WinRequest(LotteryEffectiveSettings settings, long pot,
+        IReadOnlyList<string> poolPrizes)
+    {
+        // A single winner takes the whole pool at the draw, so the sample winner holds every pooled item and the pot
+        // summary shows an empty pool, exactly as the live post would.
+        var winner = LotteryAnnouncementSamples.SampleWinnerWith(poolPrizes.ToArray());
 
-		return LotteryAnnouncementSamples.WinRequest(
-			settings.WinTemplate,
-			prizePot: pot,
-			currentPot: settings.BasePot,
-			poolPrizes: item is null ? poolPrizes : poolPrizes.Skip(1).ToList(),
-			winners: [winner]);
-	}
+        return LotteryAnnouncementSamples.WinRequest(
+            settings.Values.WinTemplate,
+            prizePot: pot,
+            currentPot: settings.BasePot,
+            poolPrizes: [],
+            winners: [winner]);
+    }
 }

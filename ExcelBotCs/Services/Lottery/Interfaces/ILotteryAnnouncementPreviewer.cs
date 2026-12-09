@@ -10,6 +10,6 @@ namespace ExcelBotCs.Services.Lottery.Interfaces;
 /// </summary>
 public interface ILotteryAnnouncementPreviewer
 {
-	/// <param name="variant">One of <see cref="LotteryAnnouncementVariant" />: <c>win</c> or <c>nowin</c>.</param>
-	Task<LotteryAnnouncementPreview> RenderAsync(string variant, CancellationToken cancellationToken = default);
+    /// <param name="variant">One of <see cref="LotteryAnnouncementVariant" />: <c>win</c> or <c>nowin</c>.</param>
+    Task<LotteryAnnouncementPreview> RenderAsync(string variant, CancellationToken cancellationToken = default);
 }

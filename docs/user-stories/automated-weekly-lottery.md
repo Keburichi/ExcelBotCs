@@ -517,7 +517,7 @@ Accessibility: semantic timeline list, keyboard load-more, focus-visible, reduce
 
 ## 10. Discord bot and services
 
-- New `LotterySchedulerService : BackgroundService`:
+- New `LotteryBackgroundService : BackgroundService` (named `LotterySchedulerService` in the first draft):
   - Uses injected `TimeProvider`; ticks (e.g., every minute) and computes due rounds from `lottery_settings`.
   - Honors `Enabled`, `DryRun`, `PauseAutomation`.
   - Claims a round via unique `RoundKey` + conditional status update.

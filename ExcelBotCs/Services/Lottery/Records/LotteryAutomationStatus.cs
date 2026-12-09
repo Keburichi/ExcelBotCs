@@ -8,30 +8,30 @@ namespace ExcelBotCs.Services.Lottery.Records;
 /// </summary>
 public sealed record LotteryAutomationStatus(string Kind, string Label, bool SchedulerEnabled)
 {
-	/// <summary>Enabled, live posting, automation not paused.</summary>
-	public const string LiveKind = "live";
+    /// <summary>Enabled, live posting, automation not paused.</summary>
+    public const string LiveKind = "live";
 
-	/// <summary>Enabled but posting is a dry run; the scheduler still runs.</summary>
-	public const string DryRunKind = "dry-run";
+    /// <summary>Enabled but posting is a dry run; the scheduler still runs.</summary>
+    public const string DryRunKind = "dry-run";
 
-	/// <summary>Admin pause: the scheduler is stopped, the manual "Run now" stays live.</summary>
-	public const string PausedKind = "paused";
+    /// <summary>Admin pause: the scheduler is stopped, the manual "Run now" stays live.</summary>
+    public const string PausedKind = "paused";
 
-	/// <summary>Deployment kill switch on: the scheduler is stopped and nothing is posted.</summary>
-	public const string DisabledKind = "disabled";
+    /// <summary>Deployment kill switch on: the scheduler is stopped and nothing is posted.</summary>
+    public const string DisabledKind = "disabled";
 
-	public static LotteryAutomationStatus Live { get; } = new(LiveKind, "Live", true);
+    public static LotteryAutomationStatus Live { get; } = new(LiveKind, "Live", true);
 
-	public static LotteryAutomationStatus DryRun { get; } = new(DryRunKind, "Dry run", true);
+    public static LotteryAutomationStatus DryRun { get; } = new(DryRunKind, "Dry run", true);
 
-	public static LotteryAutomationStatus Paused { get; } = new(PausedKind, "Paused", false);
+    public static LotteryAutomationStatus Paused { get; } = new(PausedKind, "Paused", false);
 
-	public static LotteryAutomationStatus Disabled { get; } = new(DisabledKind, "Disabled", false);
+    public static LotteryAutomationStatus Disabled { get; } = new(DisabledKind, "Disabled", false);
 
-	public static LotteryAutomationStatus Derive(bool enabled, bool dryRun, bool pauseAutomation)
-	{
-		if (!enabled) return Disabled;
-		if (pauseAutomation) return Paused;
-		return dryRun ? DryRun : Live;
-	}
+    public static LotteryAutomationStatus Derive(bool enabled, bool dryRun, bool pauseAutomation)
+    {
+        if (!enabled) return Disabled;
+        if (pauseAutomation) return Paused;
+        return dryRun ? DryRun : Live;
+    }
 }

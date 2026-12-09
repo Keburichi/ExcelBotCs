@@ -1,56 +1,49 @@
+using System.Text.Json.Serialization;
+
 namespace ExcelBotCs.Modules.Lottery;
 
 /// <summary>
-///     The possible values of <see cref="LotteryRound.Status" />. Enum-like values are stored as plain strings so the
-///     database, the JSON API and the spec use the same vocabulary.
+///     The state of a <see cref="LotteryRound" />. Stored and sent as the spec's lower-case names, so the database,
+///     the JSON API and the spec use the same vocabulary.
 /// </summary>
-public static class LotteryRoundStatus
+[JsonConverter(typeof(JsonStringEnumConverter<LotteryRoundStatus>))]
+public enum LotteryRoundStatus
 {
-	public const string Scheduled = "scheduled";
-	public const string Drawing = "drawing";
-	public const string Drawn = "drawn";
-	public const string Announced = "announced";
-	public const string Completed = "completed";
-	public const string Skipped = "skipped";
-	public const string Failed = "failed";
-	public const string Voided = "voided";
-
-	public static readonly IReadOnlyList<string> All =
-	[
-		Scheduled, Drawing, Drawn, Announced, Completed, Skipped, Failed, Voided
-	];
-
-	/// <summary>
-	///     A round in one of these statuses is unfinished: the next scheduled round must not run until an admin retries
-	///     or voids it (spec §5.10). <see cref="Failed" /> is included even though it never retries on its own.
-	/// </summary>
-	public static bool BlocksTheSchedule(string status)
-	{
-		return status is Drawing or Drawn or Announced or Failed;
-	}
-
-	/// <summary>The statuses the scheduler resumes by itself: a claimed draw, a pending announcement and its cleanup.</summary>
-	public static bool CanResumeAutomatically(string status)
-	{
-		return status is Drawing or Drawn or Announced;
-	}
-
-	/// <summary>
-	///     Guessing is refused once a run owns the guess set: filling entries, announcing, or blocking on a failure.
-	///     Accepting a guess then would either race the draw or be lost by the cleanup flush.
-	/// </summary>
-	public static bool BlocksGuessing(string status)
-	{
-		return BlocksTheSchedule(status);
-	}
+    [JsonStringEnumMemberName("scheduled")] Scheduled,
+    [JsonStringEnumMemberName("drawing")] Drawing,
+    [JsonStringEnumMemberName("drawn")] Drawn,
+    [JsonStringEnumMemberName("announced")] Announced,
+    [JsonStringEnumMemberName("completed")] Completed,
+    [JsonStringEnumMemberName("skipped")] Skipped,
+    [JsonStringEnumMemberName("failed")] Failed,
+    [JsonStringEnumMemberName("voided")] Voided
 }
 
-/// <summary>The possible values of <see cref="LotteryRound.FailedStep" />.</summary>
-public static class LotteryFailedStep
+public static class LotteryRoundStatusExtensions
 {
-	public const string Draw = "draw";
-	public const string Announcement = "announcement";
-	public const string Cleanup = "cleanup";
+    /// <summary>
+    ///     A round in one of these statuses is unfinished: the next scheduled round must not run until an admin retries
+    ///     or voids it (spec §5.10). <see cref="LotteryRoundStatus.Failed" /> is included even though it never retries
+    ///     on its own.
+    /// </summary>
+    public static bool BlocksTheSchedule(this LotteryRoundStatus status)
+    {
+        return status is LotteryRoundStatus.Drawing or LotteryRoundStatus.Drawn or LotteryRoundStatus.Announced
+            or LotteryRoundStatus.Failed;
+    }
 
-	public static readonly IReadOnlyList<string> All = [Draw, Announcement, Cleanup];
+    /// <summary>The statuses the scheduler resumes by itself: a claimed draw, a pending announcement and its cleanup.</summary>
+    public static bool CanResumeAutomatically(this LotteryRoundStatus status)
+    {
+        return status is LotteryRoundStatus.Drawing or LotteryRoundStatus.Drawn or LotteryRoundStatus.Announced;
+    }
+
+    /// <summary>
+    ///     Guessing is refused only while the draw freezes the guess set (spec §5.1 "no separate guess lock"). Once the
+    ///     entries are frozen a new guess belongs to the next round: the cleanup flush removes only the frozen guesses.
+    /// </summary>
+    public static bool BlocksGuessing(this LotteryRoundStatus status)
+    {
+        return status is LotteryRoundStatus.Drawing;
+    }
 }

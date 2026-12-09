@@ -1,10 +1,11 @@
+using System.Text.Json.Serialization;
+
 namespace ExcelBotCs.Modules.Lottery;
 
-/// <summary>The possible values of <see cref="LotteryPrize.Status" />.</summary>
-public static class LotteryPrizePoolStatus
+/// <summary>Whether a non-Gil prize is still in the pool; see <see cref="LotteryPrize.Status" />.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<LotteryPrizePoolStatus>))]
+public enum LotteryPrizePoolStatus
 {
-	public const string InPool = "in-pool";
-	public const string Awarded = "awarded";
-
-	public static readonly IReadOnlyList<string> All = [InPool, Awarded];
+    [JsonStringEnumMemberName("in-pool")] InPool,
+    [JsonStringEnumMemberName("awarded")] Awarded
 }

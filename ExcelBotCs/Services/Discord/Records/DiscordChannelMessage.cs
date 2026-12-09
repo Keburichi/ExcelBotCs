@@ -6,8 +6,8 @@ namespace ExcelBotCs.Services.Discord.Records;
 ///     in a test, so the service hands back this plain record instead.
 /// </summary>
 public sealed record DiscordChannelMessage(
-	ulong Id,
-	ulong AuthorId,
-	bool IsBot,
-	string Content,
-	DateTimeOffset CreatedAt);
+    ulong Id,
+    ulong AuthorId,
+    bool IsBot,
+    string Content,
+    DateTimeOffset CreatedAt);

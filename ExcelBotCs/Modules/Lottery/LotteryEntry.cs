@@ -8,7 +8,7 @@ namespace ExcelBotCs.Modules.Lottery;
 /// </summary>
 public class LotteryEntry : BaseEntity
 {
-	public string RoundKey { get; set; } = string.Empty;
-	public ulong DiscordId { get; set; }
-	public int Number { get; set; }
+    public string RoundKey { get; set; } = string.Empty;
+    public ulong DiscordId { get; set; }
+    public int Number { get; set; }
 }

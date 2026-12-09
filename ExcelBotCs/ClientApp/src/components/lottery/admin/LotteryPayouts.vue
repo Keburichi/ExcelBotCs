@@ -2,8 +2,8 @@
 import type { LotteryPayout } from '@/features/lottery/lottery.admin.types'
 import { computed, reactive } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
-import { formatGil, formatInstant } from '@/features/lottery/lottery.format'
 import { useLotteryAdmin } from '@/composables/useLotteryAdmin'
+import { formatGil, formatInstant } from '@/features/lottery/lottery.format'
 
 // The payout queue, newest draw first like the history timeline. The filter makes the pending work easy to isolate; a
 // forfeit is confirmed because it hands pool prizes back and is final (spec §5.9 "no silent redo").
@@ -69,7 +69,7 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
           v-for="filter in FILTERS"
           :key="filter.value || 'all'"
           :aria-pressed="payoutFilter === filter.value"
-          :class="['filter', { 'filter--active': payoutFilter === filter.value }]"
+          class="filter" :class="[{ 'filter--active': payoutFilter === filter.value }]"
           type="button"
           @click="admin.setPayoutFilter(filter.value)"
         >
@@ -95,7 +95,7 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
               {{ winner.RoundKey }} · guess {{ winner.Guess }} · {{ formatGil(winner.GilPrize) }} Gil
             </span>
           </div>
-          <span :class="['tag', `tag--${winner.PayoutStatus}`]">{{ winner.PayoutStatus }}</span>
+          <span class="tag" :class="[`tag--${winner.PayoutStatus}`]">{{ winner.PayoutStatus }}</span>
         </div>
 
         <ul v-if="winner.Items.length" class="items">
@@ -164,11 +164,10 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
 </template>
 
 <style scoped>
+/* The global glass .card supplies the surface; this only sets the panel layout. */
 .card {
+  display: block;
   padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
 }
 
 .card__head {

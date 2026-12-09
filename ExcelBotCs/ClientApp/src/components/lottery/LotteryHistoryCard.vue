@@ -28,7 +28,7 @@ const winnerInitials = computed(() => initials(props.item.DisplayName))
           decoding="async"
           referrerpolicy="no-referrer"
         >
-        <span v-else class="winner-card__avatar winner-card__avatar--initials" aria-hidden="true">
+        <span v-else class="winner-card__avatar avatar--placeholder winner-card__avatar--initials" aria-hidden="true">
           {{ winnerInitials }}
         </span>
 
@@ -121,8 +121,7 @@ const winnerInitials = computed(() => initials(props.item.DisplayName))
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-  color: #fff;
+  color: var(--bg);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -168,9 +167,9 @@ const winnerInitials = computed(() => initials(props.item.DisplayName))
 .winner-card__prize {
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in oklab, #f59e0b 35%, var(--border));
-  background: color-mix(in oklab, #f59e0b 12%, var(--card));
-  color: color-mix(in oklab, #b45309 80%, var(--fg));
+  border: 1px solid rgb(var(--color-warning) / 0.35);
+  background: rgb(var(--color-warning) / 0.12);
+  color: color-mix(in oklab, rgb(var(--color-warning)) 45%, var(--fg));
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;

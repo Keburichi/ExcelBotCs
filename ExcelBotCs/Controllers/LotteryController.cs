@@ -1,6 +1,9 @@
 using System.Globalization;
 using ExcelBotCs.Attributes;
+using ExcelBotCs.Extensions;
+using ExcelBotCs.Mappers.Lottery;
 using ExcelBotCs.Models.DTO;
+using ExcelBotCs.Models.DTO.Lottery;
 using ExcelBotCs.Services;
 using ExcelBotCs.Services.API.Interfaces;
 using ExcelBotCs.Services.Lottery;
@@ -150,23 +153,10 @@ public class LotteryController : AuthorizedController
         var result = await _historyService.GetPageAsync(cursor, limit, HttpContext.RequestAborted);
 
         if (result is LotteryHistoryInvalidCursorResult invalid)
-            return BadRequest(new LotteryHistoryError("invalid_cursor", invalid.Message));
+            return BadRequest(new LotteryErrorResponse("invalid_cursor", invalid.Message));
 
         var page = (LotteryHistoryPageResult)result;
-        return Ok(new LotteryHistoryPage(
-            page.Items.Select(item => new LotteryHistoryItem(
-                item.Id,
-                item.RoundKey,
-                item.Date,
-                item.DisplayName,
-                item.DiscordId?.ToString(CultureInfo.InvariantCulture),
-                item.AvatarUrl,
-                item.Guess,
-                item.GilPrize,
-                item.PrizeItems)).ToList(),
-            page.NextCursor,
-            new LotteryHistoryTotals(page.Totals.Winners, page.Totals.Draws, page.Totals.CurrentPot,
-                page.Totals.LastDrawRoundKey)));
+        return Ok(page.ToHistoryPage());
     }
 
     [HttpPost]
@@ -195,7 +185,7 @@ public class LotteryController : AuthorizedController
             var member = allMembers.FirstOrDefault(m =>
                 string.Equals(m.DiscordName, userName, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(m.PlayerName ?? string.Empty, userName, StringComparison.OrdinalIgnoreCase));
-            if (member != null && ulong.TryParse(member.DiscordId, out var userId)) userIds.Add(userId);
+            if (member.GetDiscordSnowflake() is { } userId) userIds.Add(userId);
         }
 
         if (userIds.Count == 0) return BadRequest(new { message = "No valid users found" });

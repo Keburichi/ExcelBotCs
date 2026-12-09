@@ -13,11 +13,6 @@ export function initials(name: string): string {
   return (parts[0][0] + parts[1][0]).toUpperCase()
 }
 
-/** A round's date as the admin tables show it: the key is already `YYYY-MM-DD`. */
-export function formatRoundKey(roundKey: string | null): string {
-  return roundKey ?? '—'
-}
-
 /**
  * An instant in a lottery timezone, so the page agrees with the configured run/reminder schedule rather than the
  * browser's locale. An unknown timezone falls back to the local rendering instead of throwing.

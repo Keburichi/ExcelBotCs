@@ -75,8 +75,8 @@ public class LotteryHealthCheckTests
         result.Data["lastErrorReason"].ShouldBe("a Discord error is recorded");
         result.Data["degraded"].ShouldBe(true);
         result.Data["pendingRoundKey"].ShouldBe("2026-11-10");
-        result.Data["pendingStatus"].ShouldBe(LotteryRoundStatus.Drawn);
-        result.Data["failedStep"].ShouldBe(LotteryFailedStep.Announcement);
+        result.Data["pendingStatus"].ShouldBe("drawn");
+        result.Data["failedStep"].ShouldBe("announcement");
         result.Data["attempts"].ShouldBe(3);
         result.Data["nextRetryAtUtc"].ShouldBe("2026-11-10T19:30:00.0000000Z");
     }

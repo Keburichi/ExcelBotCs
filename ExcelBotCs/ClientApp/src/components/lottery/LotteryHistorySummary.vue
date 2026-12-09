@@ -42,9 +42,10 @@ const drawCountLabel = computed(() =>
       </p>
     </article>
 
+    <!-- The newest draw that had a winner: a draw without one is announced in Discord and does not show here. -->
     <article class="summary-card">
       <h2 class="summary-card__label">
-        Last draw
+        Last winner
       </h2>
       <p class="summary-card__value">
         {{ lastDraw ? lastDraw.date : '—' }}

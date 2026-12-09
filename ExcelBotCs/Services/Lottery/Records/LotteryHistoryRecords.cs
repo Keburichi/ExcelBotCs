@@ -7,15 +7,15 @@ namespace ExcelBotCs.Services.Lottery.Records;
 ///     deliberately absent: it is admin-only and the member timeline must not leak it.
 /// </summary>
 public sealed record LotteryHistoryWinnerRow(
-	string Id,
-	string RoundKey,
-	string Date,
-	string DisplayName,
-	ulong? DiscordId,
-	string? AvatarUrl,
-	int Guess,
-	long GilPrize,
-	IReadOnlyList<string> PrizeItems);
+    string Id,
+    string RoundKey,
+    string Date,
+    string DisplayName,
+    ulong? DiscordId,
+    string? AvatarUrl,
+    int Guess,
+    long GilPrize,
+    IReadOnlyList<string> PrizeItems);
 
 /// <summary>The summary numbers the history page shows above the timeline.</summary>
 /// <param name="Winners">Winner rows recorded, not draws — a shared draw has two rows.</param>
@@ -26,8 +26,8 @@ public sealed record LotteryHistoryTotalsResult(int Winners, int Draws, long Cur
 public interface ILotteryHistoryResult;
 
 public sealed record LotteryHistoryPageResult(
-	IReadOnlyList<LotteryHistoryWinnerRow> Items,
-	string? NextCursor,
-	LotteryHistoryTotalsResult Totals) : ILotteryHistoryResult;
+    IReadOnlyList<LotteryHistoryWinnerRow> Items,
+    string? NextCursor,
+    LotteryHistoryTotalsResult Totals) : ILotteryHistoryResult;
 
 public sealed record LotteryHistoryInvalidCursorResult(string Message) : ILotteryHistoryResult;

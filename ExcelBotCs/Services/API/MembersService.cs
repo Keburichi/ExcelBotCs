@@ -94,9 +94,8 @@ public class MemberService : IMemberService
 
     public async Task<List<Member>> GetByDiscordIds(IEnumerable<ulong> discordIds)
     {
-        var discordIdStrings = discordIds.Select(id => id.ToString()).ToHashSet();
-        var allMembers = await GetAsync();
-        return allMembers.Where(m => discordIdStrings.Contains(m.DiscordId)).ToList();
+        var members = await _memberRepository.GetByDiscordIds(discordIds.Select(id => id.ToString()));
+        return members.OrderBy(x => x.DiscordName).ToList();
     }
 
     public async Task<Member> GetByLodestoneId(string lodestoneId)

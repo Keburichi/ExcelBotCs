@@ -54,19 +54,19 @@ async function toggle() {
       </span>
     </div>
 
-    <button
-      type="button"
-      role="switch"
-      class="switch"
-      :class="{ 'switch--on': enabled }"
-      :aria-checked="enabled"
-      :disabled="loading || saving"
-      aria-labelledby="lottery-reminder-title"
-      aria-describedby="lottery-reminder-hint"
-      @click="toggle"
-    >
-      <span class="switch__thumb" />
-    </button>
+    <label class="switch reminder-toggle__switch">
+      <input
+        type="checkbox"
+        role="switch"
+        :checked="enabled"
+        :aria-checked="enabled"
+        :disabled="loading || saving"
+        aria-labelledby="lottery-reminder-title"
+        aria-describedby="lottery-reminder-hint"
+        @change="toggle"
+      >
+      <span class="slider" />
+    </label>
 
     <p v-if="error" class="reminder-toggle__error" role="alert">
       {{ error }}
@@ -111,49 +111,18 @@ async function toggle() {
   font-size: 0.75rem;
 }
 
-.switch {
-  position: relative;
+.reminder-toggle__switch {
   flex-shrink: 0;
   margin-left: auto;
-  width: 2.5rem;
-  height: 1.4rem;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--fg) 12%, var(--card));
-  transition: background 200ms ease, border-color 200ms ease;
 }
 
-.switch:focus-visible {
-  outline: none;
+.reminder-toggle__switch input:focus-visible + .slider {
   box-shadow: 0 0 0 3px var(--ring);
 }
 
-.switch:disabled {
+.reminder-toggle__switch input:disabled + .slider {
   cursor: progress;
   opacity: 0.65;
-}
-
-.switch--on {
-  border-color: color-mix(in oklab, var(--link) 60%, var(--border));
-  background: var(--link);
-}
-
-.switch__thumb {
-  position: absolute;
-  top: 50%;
-  left: 0.15rem;
-  width: 1.02rem;
-  height: 1.02rem;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transform: translateY(-50%);
-  transition: left 200ms ease;
-}
-
-.switch--on .switch__thumb {
-  left: calc(100% - 1.17rem);
 }
 
 /* Tablet: a tighter toggle row. */

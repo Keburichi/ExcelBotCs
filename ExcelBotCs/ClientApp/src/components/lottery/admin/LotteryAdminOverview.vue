@@ -2,8 +2,8 @@
 import type { LotteryAdminRound } from '@/features/lottery/lottery.admin.types'
 import { computed } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
-import { formatGil, formatInstant } from '@/features/lottery/lottery.format'
 import { useLotteryAdmin } from '@/composables/useLotteryAdmin'
+import { formatGil, formatInstant } from '@/features/lottery/lottery.format'
 import LotteryAnnouncementPreview from './LotteryAnnouncementPreview.vue'
 
 const admin = useLotteryAdmin()
@@ -95,12 +95,12 @@ async function dryRun() {
   await admin.dryRunNow()
 }
 
-async function skipWeek() {
+async function skipRound() {
   const reason = window.prompt('Skip this week? Guesses carry over and the pot does not move.\n\nOptional reason:')
   if (reason === null)
     return
 
-  await admin.skipWeek(reason)
+  await admin.skipRound(reason)
 }
 
 async function voidLastDraw() {
@@ -201,7 +201,7 @@ function togglePause() {
             size="small"
             title="Skip week"
             :disabled="busy"
-            @clicked="skipWeek"
+            @clicked="skipRound"
           />
         </div>
 
@@ -395,11 +395,10 @@ function togglePause() {
   align-items: start;
 }
 
+/* The global glass .card supplies the surface; this only sets the panel layout. */
 .card {
+  display: block;
   padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--card);
 }
 
 .card--wide {
@@ -436,10 +435,8 @@ function togglePause() {
   letter-spacing: 0.05em;
 }
 
+/* The global .pill supplies the shape; the variants below supply the colour. */
 .pill {
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }

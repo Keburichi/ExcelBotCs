@@ -7,12 +7,12 @@ namespace ExcelBotCs.Services.Lottery.Records;
 /// </summary>
 public sealed record LotteryStartupResult(bool IsDegraded, IReadOnlyList<string> Problems)
 {
-	public bool SchedulerEnabled => !IsDegraded;
+    public bool SchedulerEnabled => !IsDegraded;
 
-	public static LotteryStartupResult Healthy { get; } = new(false, []);
+    public static LotteryStartupResult Healthy { get; } = new(false, []);
 
-	public static LotteryStartupResult Degraded(IReadOnlyList<string> problems)
-	{
-		return new LotteryStartupResult(true, problems);
-	}
+    public static LotteryStartupResult Degraded(IReadOnlyList<string> problems)
+    {
+        return new LotteryStartupResult(true, problems);
+    }
 }

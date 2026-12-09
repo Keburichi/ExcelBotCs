@@ -96,7 +96,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
         :ref="element => setTabButton(element, index)"
         :aria-controls="`lottery-admin-panel-${tab.Id}`"
         :aria-selected="active === tab.Id"
-        :class="['admin-tab', { 'admin-tab--active': active === tab.Id }]"
+        class="admin-tab" :class="[{ 'admin-tab--active': active === tab.Id }]"
         :tabindex="active === tab.Id ? 0 : -1"
         role="tab"
         type="button"

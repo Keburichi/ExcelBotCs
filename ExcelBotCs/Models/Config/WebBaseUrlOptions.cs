@@ -8,25 +8,25 @@ namespace ExcelBotCs.Models.Config;
 /// </summary>
 public class WebBaseUrlOptions
 {
-	public const string Key = "WebBaseUrl";
-	public const string IssuerKey = "Jwt:Issuer";
+    public const string Key = "WebBaseUrl";
+    public const string IssuerKey = "Jwt:Issuer";
 
-	/// <summary>The resolved base URL, without a trailing slash, or an empty string when unconfigured.</summary>
-	public string BaseUrl { get; set; } = string.Empty;
+    /// <summary>The resolved base URL, without a trailing slash, or an empty string when unconfigured.</summary>
+    public string BaseUrl { get; set; } = string.Empty;
 
-	/// <summary><c>WebBaseUrl</c>, falling back to <c>Jwt:Issuer</c>; either may be absent.</summary>
-	public static string Resolve(IConfiguration configuration)
-	{
-		var configured = configuration[Key];
-		if (!string.IsNullOrWhiteSpace(configured))
-			return Normalize(configured);
+    /// <summary><c>WebBaseUrl</c>, falling back to <c>Jwt:Issuer</c>; either may be absent.</summary>
+    public static string Resolve(IConfiguration configuration)
+    {
+        var configured = configuration[Key];
+        if (!string.IsNullOrWhiteSpace(configured))
+            return Normalize(configured);
 
-		return Normalize(configuration[IssuerKey]);
-	}
+        return Normalize(configuration[IssuerKey]);
+    }
 
-	private static string Normalize(string? value)
-	{
-		// Trailing slashes are stripped so callers can append "/lottery/history" without producing a double slash.
-		return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().TrimEnd('/');
-	}
+    private static string Normalize(string? value)
+    {
+        // Trailing slashes are stripped so callers can append "/lottery/history" without producing a double slash.
+        return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim().TrimEnd('/');
+    }
 }

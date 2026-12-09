@@ -129,6 +129,10 @@ db.lottery_pot_ledger.insertOne({
 opening balance fails instead of silently doubling the pot. `Amount` and `BalanceAfter` are the same number:
 the correction takes the pot from nothing to the current pot.
 
+Do **not** add a `Sequence` field. The opening balance is the one unsequenced entry; the application's first pot
+movement chains onto it as `Sequence: 1`. Insert it before the first draw — an unsequenced entry inserted after the
+application has written sequenced entries is never read as the current pot.
+
 The historical 35 prizes are **not** replayed as `payout` ledger entries.
 
 ## Order of operations at cutover
