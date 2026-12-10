@@ -697,7 +697,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         var response = await Client.GetAsync($"{LedgerUrl}?cursor=not-a-cursor");
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync()).ShouldContain("invalid_cursor");
+        (await response.Content.ReadAsStringAsync()).ShouldContain("invalid-cursor");
         (await Client.GetAsync($"{LedgerUrl}?cursor=")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
@@ -771,7 +771,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
 
         var response = await Client.GetAsync($"{PayoutsUrl}?status=banana");
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync()).ShouldContain("invalid_status");
+        (await response.Content.ReadAsStringAsync()).ShouldContain("invalid-status");
     }
 
     [Fact]

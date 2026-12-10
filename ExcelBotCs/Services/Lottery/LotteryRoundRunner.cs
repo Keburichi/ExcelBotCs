@@ -127,11 +127,14 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             // round completed, the live guesses were flushed or already belong to the next round. A round voided
             // before its guess set was frozen (a winning number marks a complete copy on rounds older than the flag)
             // copies the live guesses again, which are still its own because it never completed. The voided
-            // attempt's winners are removed first so a crash between the writes leaves the round voided and the
+            // attempt's winners are archived on the round (winners are kept, payout records included) and then
+            // removed, before the round re-opens, so a crash between the writes leaves the round voided and the
             // re-run repeatable.
             var keepEntries = existing.EntriesFrozen || existing.WinningNumber is not null;
             if (!keepEntries)
                 await _entries.DeleteByRoundKeyAsync(target.RoundKey);
+            await _rounds.ArchiveVoidedWinnersAsync(target.RoundKey, existing.Attempt,
+                await _winners.GetByRoundKeyAsync(target.RoundKey));
             await _winners.DeleteByRoundKeyAsync(target.RoundKey);
             existing = await _rounds.TryReopenVoidedAsync(target.RoundKey, now.UtcDateTime, keepEntries);
             if (existing is null)
@@ -803,7 +806,9 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
                 await _guesses.DeleteFrozenAsync(await _entries.GetByRoundKeyAsync(roundKey));
             else
                 await _guesses.DeleteAllAsync();
-            await _extraGuesses.DeleteAllAsync();
+            // Grants made after the scheduled draw are for the next round: a re-run of a round voided after it completed
+            // would otherwise wipe days of them.
+            await _extraGuesses.DeleteCreatedBeforeAsync(round.ScheduledAt);
 
             var completed = await _rounds.TryMarkCompletedAsync(roundKey);
             if (completed is null)

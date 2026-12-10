@@ -132,7 +132,9 @@ public class DiscordMessageService : IDiscordMessageService
         if (channel == null)
             return;
 
-        await channel.SendMessageAsync(message);
+        // A notice names the acting admin as <@id> and may quote admin-typed text; it informs and never pings
+        // (spec §5.10: an admin is pinged only for a failure that needs one, through PostAdminAlertAsync).
+        await channel.SendMessageAsync(message, allowedMentions: AllowedMentions.None);
     }
 
     public async Task<IUserMessage?> PostLotteryAnnouncementAsync(string message)

@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
       :last-draw="lastDraw"
     />
 
-    <div v-if="error && items.length === 0" class="message message--error" role="alert">
+    <div v-if="error && items.length === 0" class="alert error history-error" role="alert">
       {{ error }}
       <BaseButton
         v-if="!loading"
@@ -211,21 +211,12 @@ onBeforeUnmount(() => {
   height: 1px;
 }
 
-.message {
+/* The global .alert supplies the colours; this lays the retry button out next to the text. */
+.history-error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
-}
-
-.message--error {
-  background: var(--msg-error-bg);
-  color: var(--msg-error-fg);
-  border: 1px solid var(--msg-error-border);
 }
 
 @media (max-width: 600px) {

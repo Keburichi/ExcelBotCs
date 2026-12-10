@@ -261,7 +261,7 @@ public class LotteryHistoryIntegrationTests : IntegrationTestBase
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var content = await response.Content.ReadAsStringAsync();
-        content.ShouldContain("invalid_cursor");
+        content.ShouldContain("invalid-cursor");
 
         // An absent or empty cursor is simply the first page.
         (await Client.GetAsync($"{BaseUrl}?cursor=")).StatusCode.ShouldBe(HttpStatusCode.OK);

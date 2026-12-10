@@ -9,8 +9,13 @@ namespace ExcelBotCs.Database;
 public class LotteryReminderOptinRepository : BaseRepository<LotteryReminderOptin>, ILotteryReminderOptinRepository
 {
     public LotteryReminderOptinRepository(IMongoClient mongoClient, IOptions<DatabaseOptions> databaseOptions)
-        : base(mongoClient, databaseOptions, "lottery_reminder_optins")
+        : base(mongoClient, databaseOptions)
     {
+    }
+
+    protected override string GetCollectionName()
+    {
+        return "lottery_reminder_optins";
     }
 
     protected override IReadOnlyList<CreateIndexModel<LotteryReminderOptin>> GetIndexModels()

@@ -12,14 +12,10 @@ public abstract class BaseRepository<T> : IBaseRepository<T>, IIndexedRepository
     protected readonly IMongoClient Client;
     protected readonly IMongoCollection<T> Collection;
     protected readonly IMongoDatabase Database;
-    private readonly string? _collectionName;
 
-    /// <param name="collectionName">The collection; defaults to the entity's type name.</param>
-    protected BaseRepository(IMongoClient mongoClient, IOptions<DatabaseOptions> databaseOptions,
-        string? collectionName = null)
+    protected BaseRepository(IMongoClient mongoClient, IOptions<DatabaseOptions> databaseOptions)
     {
         Client = mongoClient;
-        _collectionName = collectionName;
 
         EnsureDatabaseExists(Client, databaseOptions.Value.DatabaseName, GetCollectionName());
 
@@ -156,7 +152,7 @@ public abstract class BaseRepository<T> : IBaseRepository<T>, IIndexedRepository
 
     protected virtual string GetCollectionName()
     {
-        return _collectionName ?? typeof(T).Name;
+        return typeof(T).Name;
     }
 
     #region Conditional-write helpers

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using ExcelBotCs.Controllers;
 using ExcelBotCs.Models.Database;
+using ExcelBotCs.Models.DTO.Lottery;
 using ExcelBotCs.Services.API.Interfaces;
 using ExcelBotCs.TestFramework.Database;
 using ExcelBotCs.Tests.Utils;

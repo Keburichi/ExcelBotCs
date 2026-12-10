@@ -22,18 +22,17 @@ export async function http<T>(input: RequestInfo, init?: RequestInit): Promise<T
   if (!res.ok)
     throw new Error(await res.text())
 
-  // No content statuses
-  if (res.status === 204 || res.status === 205) {
-    return undefined as unknown as T // works for T = void
-  }
+  // No content statuses and an empty 200 both come back as undefined (works for T = void).
+  return (await readJson<T>(res)) as T
+}
 
-  // Some servers return 200 with empty body; handle that too
+/** The parsed body, or undefined when the response has none (204/205 or an empty 200). */
+async function readJson<T>(res: Response): Promise<T | undefined> {
+  if (res.status === 204 || res.status === 205)
+    return undefined
+
   const text = await res.text()
-  if (!text) {
-    return undefined as unknown as T // no payload
-  }
-
-  return JSON.parse(text) as T
+  return text ? JSON.parse(text) as T : undefined
 }
 
 /**
@@ -46,16 +45,12 @@ export async function httpOutcome<T>(input: RequestInfo, init?: RequestInit): Pr
     const res = await send(input, init)
 
     let data: T | null = null
-    if (res.status !== 204 && res.status !== 205) {
-      const text = await res.text()
-      if (text) {
-        try {
-          data = JSON.parse(text) as T
-        }
-        catch {
-          data = null
-        }
-      }
+    try {
+      data = (await readJson<T>(res)) ?? null
+    }
+    catch {
+      // A non-JSON body (an HTML error page from a proxy) is no typed body; the status still tells the outcome.
+      data = null
     }
 
     return { Ok: res.ok, Status: res.status, Data: data, Unreachable: false }

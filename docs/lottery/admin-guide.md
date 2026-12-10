@@ -97,7 +97,8 @@ deadline, pot summary, last five, history link) is generated and shown read-only
 ## Guesses
 
 The existing award-guess flow: pick members, give a reason, and each gets one extra guess for the current round. The
-same operation stays available to officers as `/lottery award` in Discord.
+same operation stays available to officers as `/lottery award` in Discord. An extra guess granted after a round's
+scheduled draw time counts for the next round.
 
 ## Dangerous actions, in one list
 
@@ -127,7 +128,8 @@ round is voided before a new one is run, and a drawn round always retries the sa
    scheduled reminder runs (the manual actions still do).
 3. **A wrong draw was completed** — **Void last draw** with a reason. The ledger is reversed and the announcement is
    annotated so nobody pays out the old result; then **Run now** draws the same date again (the round is re-opened with
-   a new attempt, and the ledger keys of the two attempts never collide).
+   a new attempt, and the ledger keys of the two attempts never collide). The voided draw's winner rows, including any
+   payout already marked paid, are kept on the round as its voided winners.
 4. **A round is on the wrong date** — **Schedule & reminders** → **Move one round**: leave the round blank for the next
    one or type its key, pick the new local date and time, confirm. Guesses stay and the pot is untouched until the run.
    Moving onto a date that already has a round is refused with a conflict, and only a `scheduled` round can be moved.

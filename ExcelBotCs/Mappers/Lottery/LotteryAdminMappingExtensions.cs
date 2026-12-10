@@ -143,6 +143,26 @@ public static class LotteryAdminMappingExtensions
                 defaults.NoWinTemplate));
     }
 
+    /// <summary>
+    ///     The editable settings of a save request. The binder leaves a missing JSON property null on a record; the
+    ///     validator turns the empty string into a per-field message, so a typo'd body is a typed 400 like any other
+    ///     invalid field.
+    /// </summary>
+    public static LotterySettingsValues ToSettingsValues(this LotterySettingsSaveRequest request)
+    {
+        return new LotterySettingsValues(
+            request.RunDay ?? string.Empty,
+            request.RunTime ?? string.Empty,
+            request.RunTimezone ?? string.Empty,
+            request.ReminderDay ?? string.Empty,
+            request.ReminderTime ?? string.Empty,
+            request.ReminderTimezone ?? string.Empty,
+            request.RemindersEnabled,
+            request.PauseAutomation,
+            request.WinTemplate ?? string.Empty,
+            request.NoWinTemplate ?? string.Empty);
+    }
+
     public static LotteryAdminRound? ToAdminRoundDto(this LotteryRound? round)
     {
         if (round is null) return null;

@@ -37,10 +37,10 @@ public class LotteryGuessRepository : BaseRepository<LotteryGuess>, ILotteryGues
     {
         if (entries.Count == 0) return;
 
-        var filter = Builders<LotteryGuess>.Filter.Or(entries.Select(entry =>
-            Builders<LotteryGuess>.Filter.Eq(g => g.DiscordId, entry.DiscordId) &
-            Builders<LotteryGuess>.Filter.Eq(g => g.Number, entry.Number) &
-            Builders<LotteryGuess>.Filter.Eq(g => g.DateCreated, entry.DateCreated)));
+        var filter = Filter.Or(entries.Select(entry =>
+            Filter.Eq(g => g.DiscordId, entry.DiscordId) &
+            Filter.Eq(g => g.Number, entry.Number) &
+            Filter.Eq(g => g.DateCreated, entry.DateCreated)));
         await Collection.DeleteManyAsync(filter);
     }
 

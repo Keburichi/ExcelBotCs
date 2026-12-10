@@ -44,10 +44,14 @@ idempotency keys), `NextRetryAt` (nullable), `LastError` (nullable), `WinningNum
 `ClaimOwner` (nullable), `VoidReason` / `VoidedAt` / `VoidedByDiscordId` (nullable, the void audit trail),
 `EntriesFrozen` (set once the draw has copied the guesses into `lottery_entries`; a re-run of a voided round draws
 from those frozen entries, and cleanup removes only the guesses they recorded, so a guess placed after the draw
-survives for the next round).
+survives for the next round), `VoidedWinners` (the winner rows of voided attempts, each with its `Attempt`; a
+re-run archives them here before it replaces the live rows, so a payout already recorded for the voided draw stays
+on record).
 
 Guessing is closed only while a round is `drawing`. A guess placed while the announcement is still pending
-(`drawn`/`announced`) is accepted and counts for the next round.
+(`drawn`/`announced`) is accepted and counts for the next round. When a round completes, the extra guesses granted
+before its scheduled draw time are removed; a grant made later is for the next round and stays, also when a voided
+round is re-run days afterwards.
 
 `Status` is one of `scheduled`, `drawing`, `drawn`, `announced`, `completed`, `skipped`, `failed`, `voided`.
 `FailedStep` is one of `draw`, `announcement`, `cleanup`.

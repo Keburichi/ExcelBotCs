@@ -46,7 +46,7 @@ async function toggle() {
 </script>
 
 <template>
-  <div class="reminder-toggle">
+  <div class="card reminder-toggle">
     <div class="reminder-toggle__copy">
       <span id="lottery-reminder-title" class="reminder-toggle__title">Weekly reminder</span>
       <span id="lottery-reminder-hint" class="reminder-toggle__hint">
@@ -75,14 +75,12 @@ async function toggle() {
 </template>
 
 <style scoped>
+/* The global glass .card supplies the surface and the hover; this only sets the layout. */
 .reminder-toggle {
   display: flex;
   align-items: center;
   gap: 0.875rem;
   padding: 0.875rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
 }
 
 .reminder-toggle__copy {

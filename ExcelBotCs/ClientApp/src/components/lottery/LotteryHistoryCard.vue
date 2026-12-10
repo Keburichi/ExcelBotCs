@@ -11,7 +11,7 @@ const winnerInitials = computed(() => initials(props.item.DisplayName))
 </script>
 
 <template>
-  <li class="winner-card">
+  <li class="card winner-card">
     <div class="winner-card__date">
       <time :datetime="item.RoundKey" class="winner-card__date-value">{{ item.Date }}</time>
       <span class="winner-card__date-label">Draw</span>
@@ -51,21 +51,13 @@ const winnerInitials = computed(() => initials(props.item.DisplayName))
 </template>
 
 <style scoped>
+/* The global glass .card supplies the surface and the hover; this only sets the layout. */
 .winner-card {
-  display: grid;
   grid-template-columns: 5.5rem 1fr;
+  grid-template-rows: none;
   gap: 1.25rem;
   align-items: center;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  transition: border-color 200ms ease, box-shadow 200ms ease;
-}
-
-.winner-card:hover {
-  border-color: color-mix(in oklab, var(--link) 40%, var(--border));
-  box-shadow: 0 6px 18px color-mix(in oklab, var(--link) 12%, transparent);
 }
 
 .winner-card__date {

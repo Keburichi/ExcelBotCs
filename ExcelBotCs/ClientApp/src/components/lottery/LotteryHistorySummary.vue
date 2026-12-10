@@ -30,7 +30,7 @@ const drawCountLabel = computed(() =>
 
 <template>
   <section class="history-summary" aria-label="Lottery summary">
-    <article class="summary-card">
+    <article class="card summary-card">
       <h2 class="summary-card__label">
         Current pot
       </h2>
@@ -43,7 +43,7 @@ const drawCountLabel = computed(() =>
     </article>
 
     <!-- The newest draw that had a winner: a draw without one is announced in Discord and does not show here. -->
-    <article class="summary-card">
+    <article class="card summary-card">
       <h2 class="summary-card__label">
         Last winner
       </h2>
@@ -57,7 +57,7 @@ const drawCountLabel = computed(() =>
       </p>
     </article>
 
-    <article class="summary-card">
+    <article class="card summary-card">
       <h2 class="summary-card__label">
         Winners recorded
       </h2>
@@ -79,17 +79,10 @@ const drawCountLabel = computed(() =>
   margin-bottom: 2rem;
 }
 
+/* The global glass .card supplies the surface and the hover; this only sets the layout. */
 .summary-card {
+  display: block;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  transition: border-color 200ms ease, box-shadow 200ms ease;
-}
-
-.summary-card:hover {
-  border-color: color-mix(in oklab, var(--link) 40%, var(--border));
-  box-shadow: 0 6px 18px color-mix(in oklab, var(--link) 12%, transparent);
 }
 
 .summary-card__label {

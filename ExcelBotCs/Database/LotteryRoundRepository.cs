@@ -10,8 +10,13 @@ namespace ExcelBotCs.Database;
 public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoundRepository
 {
     public LotteryRoundRepository(IMongoClient mongoClient, IOptions<DatabaseOptions> databaseOptions)
-        : base(mongoClient, databaseOptions, "lottery_rounds")
+        : base(mongoClient, databaseOptions)
     {
+    }
+
+    protected override string GetCollectionName()
+    {
+        return "lottery_rounds";
     }
 
     private static readonly LotteryRoundStatus[] BlockingStatuses =
@@ -234,6 +239,16 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
     public async Task MarkEntriesFrozenAsync(string roundKey)
     {
         await Collection.UpdateOneAsync(ByKey(roundKey), Update.Set(r => r.EntriesFrozen, true));
+    }
+
+    public async Task ArchiveVoidedWinnersAsync(string roundKey, int attempt,
+        IReadOnlyCollection<LotteryWinner> winners)
+    {
+        if (winners.Count == 0) return;
+
+        var archived = winners.Select(winner => new LotteryVoidedWinner { Attempt = attempt, Winner = winner });
+        await Collection.UpdateOneAsync(ByKey(roundKey),
+            Update.AddToSetEach(r => r.VoidedWinners, archived).Set(r => r.DateModified, DateTime.UtcNow));
     }
 
     public Task<LotteryRound?> TryReopenVoidedAsync(string roundKey, DateTime nowUtc, bool keepEntries)

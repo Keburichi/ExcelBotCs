@@ -94,7 +94,7 @@ business logic that could silently regress without a visible symptom.
   redacts `lastError`/`problems`/`exception`/`error`/`stackTrace` for any check. The authenticated admin status
   endpoint keeps the detail.
 - **One actor helper.** Both lottery controllers resolve the acting Discord id through
-  `Controllers/LotteryActorExtensions`; an unresolvable id is a typed `unauthenticated` 401, never actor 0 and never a
+  `Extensions/LotteryActorExtensions` (`WithActorAsync`); an unresolvable id is a typed `unauthenticated` 401, never actor 0 and never a
   `ulong.Parse` 500. Regression guard:
   `AdminMutations_WithAnUnresolvableDiscordId_ReturnATypedUnauthorizedInsteadOfAuditingActorZero`,
   `Guess_WithAnUnresolvableDiscordId_ReturnsATypedUnauthorizedInsteadOfA500OrActorZero`.

@@ -1,5 +1,5 @@
-using System.Globalization;
 using ExcelBotCs.Attributes;
+using ExcelBotCs.Extensions;
 using ExcelBotCs.Mappers.Lottery;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Models.DTO;
@@ -8,6 +8,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services;
 using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -63,21 +64,9 @@ public class LotteryAdminController : AuthorizedController
     [HttpPut("settings")]
     public Task<IActionResult> PutSettings([FromBody] LotterySettingsSaveRequest request)
     {
-        // The binder leaves a missing JSON property null on a record; the validator turns that into a per-field
-        // message instead of a null reference, so a typo'd body is a typed 400 like any other invalid field.
-        var values = new LotterySettingsValues(
-            request.RunDay ?? string.Empty,
-            request.RunTime ?? string.Empty,
-            request.RunTimezone ?? string.Empty,
-            request.ReminderDay ?? string.Empty,
-            request.ReminderTime ?? string.Empty,
-            request.ReminderTimezone ?? string.Empty,
-            request.RemindersEnabled,
-            request.PauseAutomation,
-            request.WinTemplate ?? string.Empty,
-            request.NoWinTemplate ?? string.Empty);
+        var values = request.ToSettingsValues();
 
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var result = await _admin.SaveSettingsAsync(values, request.ResetTemplates, actor, Aborted);
 
@@ -90,7 +79,7 @@ public class LotteryAdminController : AuthorizedController
     [HttpPost("pot")]
     public Task<IActionResult> CorrectPot([FromBody] PotCorrectionRequest request)
     {
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var result = await _admin.CorrectPotAsync(request.Amount, request.Direction, request.Reason,
                 request.IdempotencyKey, actor, Aborted);
@@ -113,7 +102,7 @@ public class LotteryAdminController : AuthorizedController
         var result = await _admin.GetLedgerAsync(cursor, limit, Aborted);
 
         if (result.InvalidCursor)
-            return BadRequest(new LotteryErrorResponse("invalid_cursor", result.CursorError!));
+            return BadRequest(new LotteryErrorResponse(LotteryCommandCode.InvalidCursor.ToWireValue(), result.CursorError!));
 
         return Ok(new LotteryLedgerPage(result.Items.Select(entry => entry.ToLedgerEntryDto()).ToList(),
             result.NextCursor));
@@ -126,10 +115,10 @@ public class LotteryAdminController : AuthorizedController
         var result = await _admin.GetPayoutsAsync(status, cursor, limit, Aborted);
 
         if (result.InvalidStatus)
-            return BadRequest(new LotteryErrorResponse("invalid_status", result.StatusError!));
+            return BadRequest(new LotteryErrorResponse(LotteryCommandCode.InvalidStatus.ToWireValue(), result.StatusError!));
 
         if (result.InvalidCursor)
-            return BadRequest(new LotteryErrorResponse("invalid_cursor", result.CursorError!));
+            return BadRequest(new LotteryErrorResponse(LotteryCommandCode.InvalidCursor.ToWireValue(), result.CursorError!));
 
         return Ok(new LotteryPayoutPage(result.Items.Select(row => row.ToPayoutDto()).ToList(), result.NextCursor,
             result.PendingCount));
@@ -138,7 +127,7 @@ public class LotteryAdminController : AuthorizedController
     [HttpPatch("winners/{roundKey}/{winnerId}/payout")]
     public Task<IActionResult> UpdatePayout(string roundKey, string winnerId, [FromBody] PayoutUpdateRequest request)
     {
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var result = await _admin.UpdatePayoutAsync(roundKey, winnerId, request.Status, request.Note, actor,
                 Aborted);
@@ -160,7 +149,7 @@ public class LotteryAdminController : AuthorizedController
     [HttpPost("prizes")]
     public Task<IActionResult> AddPrize([FromBody] CreatePrizeRequest request)
     {
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var result = await _admin.AddPrizeAsync(request.Name, actor, Aborted);
             var body = result.ToPrizeResponse(result.Value, null);
@@ -174,7 +163,7 @@ public class LotteryAdminController : AuthorizedController
     [HttpDelete("prizes/{id}")]
     public Task<IActionResult> RemovePrize(string id)
     {
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var result = await _admin.RemovePrizeAsync(id, actor, Aborted);
             return result.Success ? NoContent() : Command(result, result.ToPrizeResponse(result.Value, null));
@@ -184,7 +173,7 @@ public class LotteryAdminController : AuthorizedController
     [HttpPost("prizes/{id}/assign")]
     public Task<IActionResult> AssignPrize(string id, [FromBody] AssignPrizeRequest request)
     {
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var result = await _admin.AssignPrizeAsync(id, request.RoundKey, request.WinnerId, actor, Aborted);
             return Command(result, result.ToPrizeResponse(result.Value?.Prize, result.Value?.Winner));
@@ -209,17 +198,17 @@ public class LotteryAdminController : AuthorizedController
             return Task.FromResult<IActionResult>(
                 BadRequest(new LotteryErrorResponse("invalid_id", $"'{discordId}' is not a Discord id.")));
 
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var result = await _admin.RemoveOptInAsync(parsed, actor, Aborted);
-            return result.Success ? NoContent() : Command(result, new LotteryErrorResponse(result.Code, result.Message));
+            return result.Success ? NoContent() : Command(result, new LotteryErrorResponse(result.Code.ToWireValue(), result.Message));
         });
     }
 
     [HttpPost("reminders/test")]
     public Task<IActionResult> SendTestReminder()
     {
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
             var outcome = await _admin.SendTestReminderAsync(actor, Aborted);
             return Ok(new ReminderTestResponse(outcome.Posted, outcome.Disposition, outcome.Message,
@@ -244,20 +233,20 @@ public class LotteryAdminController : AuthorizedController
     [HttpPost("run")]
     public Task<IActionResult> Run()
     {
-        return WithActorAsync(async actor => ToActionResult(await _runner.RunNowAsync(actor, Aborted)));
+        return this.WithActorAsync(_currentMemberAccessor, async actor => ToActionResult(await _runner.RunNowAsync(actor, Aborted)));
     }
 
     [HttpPost("skip")]
     public Task<IActionResult> Skip([FromBody] ManualActionRequest? request)
     {
-        return WithActorAsync(async actor =>
+        return this.WithActorAsync(_currentMemberAccessor, async actor =>
             ToActionResult(await _runner.SkipAsync(actor, request?.Reason, Aborted)));
     }
 
     [HttpPost("retry")]
     public Task<IActionResult> Retry()
     {
-        return WithActorAsync(async actor => ToActionResult(await _runner.RetryAsync(actor, Aborted)));
+        return this.WithActorAsync(_currentMemberAccessor, async actor => ToActionResult(await _runner.RetryAsync(actor, Aborted)));
     }
 
     [HttpPost("dry-run")]
@@ -283,7 +272,7 @@ public class LotteryAdminController : AuthorizedController
         if (string.IsNullOrEmpty(roundKey))
             return ToActionResult(new LotteryRunResult(LotteryRunDisposition.NotFound, "There is no draw to void."));
 
-        return await WithActorAsync(async actor =>
+        return await this.WithActorAsync(_currentMemberAccessor, async actor =>
             ToActionResult(await _runner.VoidAsync(roundKey, actor, reason, Aborted)));
     }
 
@@ -295,22 +284,13 @@ public class LotteryAdminController : AuthorizedController
     [HttpPost("reschedule")]
     public Task<IActionResult> Reschedule([FromBody] RescheduleRequest request)
     {
-        return WithActorAsync(async actor => request.ScheduledAtUtc is not { } scheduledAt
+        return this.WithActorAsync(_currentMemberAccessor, async actor => request.ScheduledAtUtc is not { } scheduledAt
             ? ToActionResult(new LotteryRunResult(LotteryRunDisposition.InvalidRequest,
                 "A new scheduled instant is required to move a round."))
             : ToActionResult(await _runner.RescheduleAsync(scheduledAt.UtcDateTime, actor, request.RoundKey,
                 Aborted)));
     }
 
-    /// <summary>
-    ///     Runs a mutation as the signed-in admin. An unresolvable Discord id is a typed 401, never actor 0 in the audit
-    ///     trail.
-    /// </summary>
-    private async Task<IActionResult> WithActorAsync(Func<ulong, Task<IActionResult>> action)
-    {
-        var actor = await _currentMemberAccessor.TryGetActorIdAsync();
-        return actor is null ? this.MissingActor() : await action(actor.Value);
-    }
 
     /// <summary>
     ///     The one status mapping for every admin command code, so the endpoints cannot drift apart: an unknown target is

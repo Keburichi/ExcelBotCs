@@ -34,6 +34,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
     private ILotteryGuessRepository _guesses = null!;
     private IExtraLotteryGuessRepository _extraGuesses = null!;
+    private IMongoCollection<ExtraLotteryGuess> _extraGuessCollection = null!;
     private LotteryEntryRepository _entries = null!;
     private LotteryRoundRepository _rounds = null!;
     private LotteryWinnerRepository _winners = null!;
@@ -41,6 +42,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
     private LotteryAwardRepository _awards = null!;
     private LotteryPrizePoolRepository _prizes = null!;
     private Mock<IDiscordMessageService> _messages = null!;
+    private LotteryPrizeAwarder _awarder = null!;
     private FlakyLotteryEntryRepository _flakyEntries = null!;
 
     private FakeTimeProvider _time = null!;
@@ -60,6 +62,9 @@ public class LotteryRoundRunnerTests : MongoDbTest
     {
         _guesses = new LotteryGuessRepository(mongoClient, databaseOptions);
         _extraGuesses = new ExtraLotteryGuessRepository(mongoClient, databaseOptions);
+        // CreateAsync stamps the wall clock; the grant tests need a timestamp on the fake clock's timeline.
+        _extraGuessCollection = mongoClient.GetDatabase(databaseOptions.Value.DatabaseName)
+            .GetCollection<ExtraLotteryGuess>("extra_lottery_guesses");
         _entries = new LotteryEntryRepository(mongoClient, databaseOptions);
         _rounds = new LotteryRoundRepository(mongoClient, databaseOptions);
         _winners = new LotteryWinnerRepository(mongoClient, databaseOptions);
@@ -99,11 +104,11 @@ public class LotteryRoundRunnerTests : MongoDbTest
         LotteryStartupCheckService? startupCheck = null)
     {
         _pot = new LotteryPotLedgerService(_ledger, Mock.Of<ILogger<LotteryPotLedgerService>>());
+        _awarder = new LotteryPrizeAwarder(_prizes, _winners, _messages.Object, _time,
+            Mock.Of<ILogger<LotteryPrizeAwarder>>());
         _runner = new LotteryRoundRunner(_settings, _rounds, entries ?? _flakyEntries, _winners, _pot, _guesses,
             _extraGuesses, _members.Object, _numbers, _publisher, _time, Mock.Of<ILogger<LotteryRoundRunner>>(),
-            startupCheck ?? TestStartupCheck.Healthy(), _alerts,
-            new LotteryPrizeAwarder(_prizes, _winners, _messages.Object, _time,
-                Mock.Of<ILogger<LotteryPrizeAwarder>>()));
+            startupCheck ?? TestStartupCheck.Healthy(), _alerts, _awarder);
     }
 
     /// <summary>Runs the real background startup wrapper so the gate sees the result production would see.</summary>
@@ -965,6 +970,22 @@ public class LotteryRoundRunnerTests : MongoDbTest
     }
 
     [Fact]
+    public async Task AwardPoolToWinnerAsync_RunAgainForTheSameSharedWin_PostsTheNoticeOnce()
+    {
+        // A draw that resumes after an interruption calls the award again; the admins hear about the shared win once.
+        await SeedCompletedRoundAsync("2026-11-03");
+        await SeedPrizeAsync("Chaotic Mount");
+        await SeedGuessAsync(7001UL, 50, "2026-11-01T10:00:00");
+        await SeedGuessAsync(7002UL, 50, "2026-11-01T11:00:00");
+        _numbers.DefaultNumber = 50;
+        await _runner.TickAsync();
+
+        await _awarder.AwardPoolToWinnerAsync("2026-11-10", null);
+
+        _messages.Verify(messages => messages.PostInLogChannelAsync(It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
     public async Task VoidAsync_ReturnsTheRoundsPrizeItemsToThePool()
     {
         await SeedCompletedRoundAsync("2026-11-03");
@@ -1094,6 +1115,66 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var entries = await _ledger.GetByRoundKeyAsync("2026-11-10");
         entries.Sum(entry => entry.Amount).ShouldBe(0);
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot);
+    }
+
+    [Fact]
+    public async Task RunNowAsync_OnAVoidedDueRound_KeepsTheVoidedAttemptsWinnersOnTheRound()
+    {
+        // The spec keeps winners indefinitely: a re-run replaces the live rows, but the voided attempt's row, paid
+        // already in the game, stays in the round's audit trail with its payout record.
+        await SeedCompletedRoundAsync("2026-11-03");
+        await SeedGuessAsync(7001UL, 50);
+        _numbers.DefaultNumber = 50;
+        await _runner.RunNowAsync(9001UL);
+
+        var paid = (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
+        await _winners.TrySetPayoutAsync(paid.Id, paid.RoundKey, LotteryPayoutStatus.Pending,
+            LotteryPayoutStatus.Paid, 9001UL, DefaultNow.UtcDateTime, "traded in game", []);
+        await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn");
+
+        await _runner.RunNowAsync(9001UL);
+
+        var round = await ReadRoundAsync("2026-11-10");
+        var archived = round!.VoidedWinners.ShouldHaveSingleItem();
+        archived.Attempt.ShouldBe(0);
+        archived.Winner.DiscordId.ShouldBe(7001UL);
+        archived.Winner.PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid);
+        archived.Winner.PayoutNote.ShouldBe("traded in game");
+
+        // The live rows are the re-run's own, still to be paid.
+        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem().PayoutStatus
+            .ShouldBe(LotteryPayoutStatus.Pending);
+    }
+
+    [Fact]
+    public async Task TickAsync_Completing_RemovesOnlyTheExtraGuessesGrantedBeforeTheScheduledDraw()
+    {
+        await SeedCompletedRoundAsync("2026-11-03");
+        await SeedExtraGuessAtAsync(7001UL, "2026-11-08T12:00:00");
+        await SeedExtraGuessAtAsync(7002UL, "2026-11-10T19:30:00");
+        _numbers.DefaultNumber = 50;
+
+        await _runner.TickAsync();
+
+        // The round was scheduled for 19:00; the 19:30 grant is for the next round.
+        (await _extraGuesses.GetAsync()).ShouldHaveSingleItem().DiscordId.ShouldBe(7002UL);
+    }
+
+    [Fact]
+    public async Task RunNowAsync_ReRunningAVoidedCompletedRound_KeepsTheNextRoundsExtraGuesses()
+    {
+        await SeedCompletedRoundAsync("2026-11-03");
+        _numbers.DefaultNumber = 50;
+        await _runner.RunNowAsync(9001UL);
+        await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn");
+
+        // Officers granted an extra guess for the next round after this one completed.
+        await SeedExtraGuessAtAsync(7003UL, "2026-11-11T18:00:00");
+
+        await _runner.RunNowAsync(9001UL);
+
+        (await ReadRoundAsync("2026-11-10"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+        (await _extraGuesses.GetAsync()).ShouldHaveSingleItem().DiscordId.ShouldBe(7003UL);
     }
 
     [Fact]
@@ -1230,6 +1311,16 @@ public class LotteryRoundRunnerTests : MongoDbTest
     }
 
     /// <summary>An extra guess from an FC event; the dry run must not flush it either (criterion 20).</summary>
+    private async Task SeedExtraGuessAtAsync(ulong discordId, string createdAtUtc)
+    {
+        await _extraGuessCollection.InsertOneAsync(new ExtraLotteryGuess
+        {
+            DiscordId = discordId,
+            Reason = "test event award",
+            DateCreated = TestInstants.UtcTime(createdAtUtc)
+        });
+    }
+
     private async Task SeedExtraGuessAsync(ulong discordId)
     {
         await _extraGuesses.CreateAsync(new ExtraLotteryGuess

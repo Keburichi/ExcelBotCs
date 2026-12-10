@@ -63,4 +63,7 @@ public class LotteryRound : BaseEntity
 
     public DateTime? VoidedAt { get; set; }
     public ulong? VoidedByDiscordId { get; set; }
+
+    /// <summary>The winner rows of voided attempts, archived when the date is re-run (spec: winners are kept).</summary>
+    public List<LotteryVoidedWinner> VoidedWinners { get; set; } = [];
 }

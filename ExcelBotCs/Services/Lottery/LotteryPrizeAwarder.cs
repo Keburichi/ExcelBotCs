@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Discord.Interfaces;
@@ -12,6 +13,10 @@ public class LotteryPrizeAwarder : ILotteryPrizeAwarder
     private readonly ILotteryPrizePoolRepository _prizes;
     private readonly TimeProvider _time;
     private readonly ILotteryWinnerRepository _winners;
+
+    // A draw that resumes after an interruption runs the award again; the shared-win notice is posted once per round
+    // and set of winners. Process memory is enough: a restart in the middle of a draw is rare and only repeats it once.
+    private readonly ConcurrentDictionary<string, bool> _sharedWinNotices = new();
 
     public LotteryPrizeAwarder(ILotteryPrizePoolRepository prizes, ILotteryWinnerRepository winners,
         IDiscordMessageService messages, TimeProvider time, ILogger<LotteryPrizeAwarder> logger)
@@ -40,7 +45,8 @@ public class LotteryPrizeAwarder : ILotteryPrizeAwarder
         if (winners.Count > 1)
         {
             // An item is indivisible, so a shared win cannot split the pool; an admin decides who gets what.
-            if (pool.Count > 0)
+            var noticeKey = $"{roundKey}:{string.Join(',', winners.Select(winner => winner.Id).Order())}";
+            if (pool.Count > 0 && _sharedWinNotices.TryAdd(noticeKey, true))
                 await LotteryAuditNotice.PostAsync(_messages, _logger,
                     $"Lottery round {roundKey} has {winners.Count} winners, so the {pool.Count} prize item(s) in the " +
                     "pool stay there. Assign them on the admin page under Pot & payouts.");

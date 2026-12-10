@@ -9,8 +9,13 @@ namespace ExcelBotCs.Database;
 public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWinnerRepository
 {
     public LotteryWinnerRepository(IMongoClient mongoClient, IOptions<DatabaseOptions> databaseOptions)
-        : base(mongoClient, databaseOptions, "lottery_winners")
+        : base(mongoClient, databaseOptions)
     {
+    }
+
+    protected override string GetCollectionName()
+    {
+        return "lottery_winners";
     }
 
     /// <summary>

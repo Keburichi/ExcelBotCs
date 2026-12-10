@@ -5,7 +5,7 @@ withDefaults(defineProps<{ rows?: number }>(), { rows: 5 })
 
 <template>
   <div class="history-skeleton" aria-hidden="true">
-    <div v-for="row in rows" :key="row" class="skeleton-card">
+    <div v-for="row in rows" :key="row" class="card skeleton-card">
       <span class="skeleton-date" />
       <div class="skeleton-body">
         <span class="skeleton-avatar" />
@@ -25,15 +25,13 @@ withDefaults(defineProps<{ rows?: number }>(), { rows: 5 })
   gap: 0.625rem;
 }
 
+/* The global glass .card supplies the surface and the hover; this only sets the layout. */
 .skeleton-card {
-  display: grid;
   grid-template-columns: 5.5rem 1fr;
+  grid-template-rows: none;
   gap: 1.25rem;
   align-items: center;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
 }
 
 .skeleton-date,

@@ -1,4 +1,3 @@
-using System.Globalization;
 using ExcelBotCs.Attributes;
 using ExcelBotCs.Extensions;
 using ExcelBotCs.Mappers.Lottery;
@@ -9,6 +8,7 @@ using ExcelBotCs.Services.API.Interfaces;
 using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ExcelBotCs.Controllers;
@@ -39,11 +39,11 @@ public class LotteryController : AuthorizedController
     [Route("guess/{number:int}")]
     public async Task<IActionResult> Guess(int number)
     {
-        var (actor, error) = await ResolveActorAsync();
-        if (error is not null) return error;
-
-        var guessResponse = await _lotteryService.GuessAsync(actor, number);
-        return Ok(new { guessResponse = LotteryResponseFormatter.FormatGuessResponse(guessResponse) });
+        return await this.WithActorAsync(_currentMemberAccessor, async actor =>
+        {
+            var guessResponse = await _lotteryService.GuessAsync(actor, number);
+            return Ok(new { guessResponse = LotteryResponseFormatter.FormatGuessResponse(guessResponse) });
+        });
     }
 
     [HttpGet]
@@ -58,24 +58,24 @@ public class LotteryController : AuthorizedController
     [Route("view")]
     public async Task<IActionResult> View()
     {
-        var (actor, error) = await ResolveActorAsync();
-        if (error is not null) return error;
+        return await this.WithActorAsync(_currentMemberAccessor, async actor =>
+        {
+            var view = await _lotteryService.ViewAsync(actor);
 
-        var view = await _lotteryService.ViewAsync(actor);
+            if (view is ViewResponse r)
+                return Ok(new
+                {
+                    view = LotteryResponseFormatter.FormatViewResponse(view),
+                    usedGuesses = r.UsedGuesses,
+                    totalGuesses = r.TotalGuesses
+                });
 
-        if (view is ViewResponse r)
             return Ok(new
             {
                 view = LotteryResponseFormatter.FormatViewResponse(view),
-                usedGuesses = r.UsedGuesses,
-                totalGuesses = r.TotalGuesses
+                usedGuesses = 0,
+                totalGuesses = 0
             });
-
-        return Ok(new
-        {
-            view = LotteryResponseFormatter.FormatViewResponse(view),
-            usedGuesses = 0,
-            totalGuesses = 0
         });
     }
 
@@ -83,14 +83,14 @@ public class LotteryController : AuthorizedController
     [Route("change")]
     public async Task<IActionResult> ChangeGuess([FromBody] ChangeGuessRequest request)
     {
-        var (actor, error) = await ResolveActorAsync();
-        if (error is not null) return error;
-
-        var changeResponse = await _lotteryService.ChangeGuessAsync(actor, request.OldNumber, request.NewNumber);
-        return Ok(new
+        return await this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
-            changeResponse =
-                LotteryResponseFormatter.FormatChangeGuessResponse(changeResponse, request.OldNumber, request.NewNumber)
+            var changeResponse = await _lotteryService.ChangeGuessAsync(actor, request.OldNumber, request.NewNumber);
+            return Ok(new
+            {
+                changeResponse =
+                    LotteryResponseFormatter.FormatChangeGuessResponse(changeResponse, request.OldNumber, request.NewNumber)
+            });
         });
     }
 
@@ -121,11 +121,11 @@ public class LotteryController : AuthorizedController
     [Route("reminders")]
     public async Task<IActionResult> GetReminders()
     {
-        var (actor, error) = await ResolveActorAsync();
-        if (error is not null) return error;
-
-        var preference = await _reminderService.GetPreferenceAsync(actor);
-        return Ok(new ReminderPreferenceResponse(preference.Enabled));
+        return await this.WithActorAsync(_currentMemberAccessor, async actor =>
+        {
+            var preference = await _reminderService.GetPreferenceAsync(actor);
+            return Ok(new ReminderPreferenceResponse(preference.Enabled));
+        });
     }
 
     /// <summary>Sets the caller's reminder opt-in and returns the resulting state. Member auth comes from the controller.</summary>
@@ -134,11 +134,11 @@ public class LotteryController : AuthorizedController
     public async Task<IActionResult> SetReminders([FromBody] SetRemindersRequest request)
     {
         // [ApiController] rejects a missing/invalid Enabled before this runs and returns typed validation errors.
-        var (actor, error) = await ResolveActorAsync();
-        if (error is not null) return error;
-
-        var preference = await _reminderService.SetPreferenceAsync(actor, request.Enabled!.Value);
-        return Ok(new ReminderPreferenceResponse(preference.Enabled));
+        return await this.WithActorAsync(_currentMemberAccessor, async actor =>
+        {
+            var preference = await _reminderService.SetPreferenceAsync(actor, request.Enabled!.Value);
+            return Ok(new ReminderPreferenceResponse(preference.Enabled));
+        });
     }
 
     /// <summary>
@@ -153,7 +153,7 @@ public class LotteryController : AuthorizedController
         var result = await _historyService.GetPageAsync(cursor, limit, HttpContext.RequestAborted);
 
         if (result is LotteryHistoryInvalidCursorResult invalid)
-            return BadRequest(new LotteryErrorResponse("invalid_cursor", invalid.Message));
+            return BadRequest(new LotteryErrorResponse(LotteryCommandCode.InvalidCursor.ToWireValue(), invalid.Message));
 
         var page = (LotteryHistoryPageResult)result;
         return Ok(page.ToHistoryPage());
@@ -164,11 +164,11 @@ public class LotteryController : AuthorizedController
     [AdminAuth]
     public async Task<IActionResult> RunLottery()
     {
-        var (actor, error) = await ResolveActorAsync();
-        if (error is not null) return error;
-
-        await _lotteryService.RunLotteryAsync(actor);
-        return Ok(new { message = "Lottery executed successfully" });
+        return await this.WithActorAsync(_currentMemberAccessor, async actor =>
+        {
+            await _lotteryService.RunLotteryAsync(actor);
+            return Ok(new { message = "Lottery executed successfully" });
+        });
     }
 
     [HttpPost]
@@ -201,22 +201,8 @@ public class LotteryController : AuthorizedController
         return BadRequest(new { message = "No users to award" });
     }
 
-    /// <summary>
-    ///     The member this request acts as. A session without a resolvable Discord id is a typed 401 instead of a
-    ///     <c>ulong.Parse</c> that threw a 500 (the previous copy) or an actor 0 that the audit trail cannot explain.
-    /// </summary>
-    private async Task<(ulong Actor, IActionResult? Error)> ResolveActorAsync()
-    {
-        var actor = await _currentMemberAccessor.TryGetActorIdAsync();
-        return actor is { } id ? (id, null) : (0, this.MissingActor());
-    }
 }
 
 public record ChangeGuessRequest(int OldNumber, int NewNumber);
 
 public record AwardUsersRequest(string Reason, List<string> UserNames);
-/// <summary>The reminder toggle request; <c>Enabled</c> is required so a typo cannot silently turn reminders off.</summary>
-public sealed record SetRemindersRequest([System.ComponentModel.DataAnnotations.Required] bool? Enabled);
-
-/// <summary>The reminder toggle response: the state the member now has.</summary>
-public sealed record ReminderPreferenceResponse(bool Enabled);

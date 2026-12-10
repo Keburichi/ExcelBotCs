@@ -83,6 +83,18 @@ public class DiscordMessageServiceDryRunTests
     ///     <see cref="AllowedMentionTypes" /> unset only the ids in <c>UserIds</c>/<c>RoleIds</c> may ping, and both
     ///     are empty. That is the mention suppression criterion 20 asks for.
     /// </summary>
+    [Fact]
+    public async Task PostInLogChannelAsync_AnAuditNotice_PingsNobody()
+    {
+        // The notice names the acting admin as a mention; with the shipped LogChannel=0 it lands in the public
+        // lottery channel, so it must never ping (spec §5.10).
+        var service = Build(0);
+
+        await service.PostInLogChannelAsync("Lottery prize 'Mount' removed from the pool by <@9001> @everyone");
+
+        AssertMentionsSuppressed(_postedMentions);
+    }
+
     private static void AssertMentionsSuppressed(AllowedMentions? allowed)
     {
         allowed.ShouldNotBeNull();

@@ -1,3 +1,5 @@
+using ExcelBotCs.Services.Lottery.Records;
+
 namespace ExcelBotCs.Models.DTO.Lottery;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace ExcelBotCs.Models.DTO.Lottery;
 /// </summary>
 public sealed record PrizeResponse(
     bool Success,
-    string Code,
+    LotteryCommandCode Code,
     string Message,
     PrizePoolItem? Prize,
     LotteryPayoutDto? Winner,

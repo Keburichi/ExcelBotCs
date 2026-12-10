@@ -68,12 +68,8 @@ export const LotteryApi = {
   },
   allGuesses: () => http<GuessInfo[]>('/api/lottery/all-guesses'),
   // The member history timeline: newest first, keyset paginated; omit the cursor for the first page.
-  history: (cursor?: string | null, limit = 10) => {
-    const params = new URLSearchParams({ limit: String(limit) })
-    if (cursor)
-      params.set('cursor', cursor)
-    return http<LotteryHistoryPage>(`/api/lottery/history?${params.toString()}`)
-  },
+  history: (cursor?: string | null, limit = 10) =>
+    http<LotteryHistoryPage>(`/api/lottery/history?${pageQuery(cursor, limit)}`),
   // The member reminder opt-in. The PUT returns the state the server stored, so the toggle never has to guess.
   getReminders: () => http<ReminderPreference>('/api/lottery/reminders'),
   setReminders: (enabled: boolean) =>
@@ -117,20 +113,10 @@ export const LotteryAdminApi = {
       method: 'POST',
       body: JSON.stringify(request),
     }),
-  ledger: (cursor?: string | null, limit = 20) => {
-    const params = new URLSearchParams({ limit: String(limit) })
-    if (cursor)
-      params.set('cursor', cursor)
-    return adminRequest<LotteryLedgerPage>(`/api/lottery/admin/ledger?${params.toString()}`)
-  },
-  payouts: (status?: LotteryPayoutStatus | '', cursor?: string | null, limit = 25) => {
-    const params = new URLSearchParams({ limit: String(limit) })
-    if (status)
-      params.set('status', status)
-    if (cursor)
-      params.set('cursor', cursor)
-    return adminRequest<LotteryPayoutPage>(`/api/lottery/admin/payouts?${params.toString()}`)
-  },
+  ledger: (cursor?: string | null, limit = 20) =>
+    adminRequest<LotteryLedgerPage>(`/api/lottery/admin/ledger?${pageQuery(cursor, limit)}`),
+  payouts: (status?: LotteryPayoutStatus | '', cursor?: string | null, limit = 25) =>
+    adminRequest<LotteryPayoutPage>(`/api/lottery/admin/payouts?${pageQuery(cursor, limit, { status })}`),
   updatePayout: (roundKey: string, winnerId: string, request: PayoutUpdateRequest) =>
     adminRequest<PayoutUpdateResponse>(
       `/api/lottery/admin/winners/${encodeURIComponent(roundKey)}/${encodeURIComponent(winnerId)}/payout`,
@@ -177,6 +163,18 @@ export const LotteryAdminApi = {
         ScheduledAtUtc: scheduledAtUtc instanceof Date ? scheduledAtUtc.toISOString() : scheduledAtUtc,
       }),
     }),
+}
+
+/** The query string of one keyset page: the size, the cursor when there is one, and any non-empty filters. */
+function pageQuery(cursor: string | null | undefined, limit: number, filters: Record<string, string | undefined> = {}) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  for (const [key, value] of Object.entries(filters)) {
+    if (value)
+      params.set(key, value)
+  }
+  if (cursor)
+    params.set('cursor', cursor)
+  return params.toString()
 }
 
 async function adminRequest<T>(input: RequestInfo, init?: RequestInit): Promise<AdminApiResult<T>> {

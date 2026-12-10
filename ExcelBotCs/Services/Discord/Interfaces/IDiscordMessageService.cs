@@ -18,7 +18,7 @@ public interface IDiscordMessageService
 
     /// <summary>
     ///     Posts to <c>DiscordBot:LogChannel</c>, falling back to the lottery channel when it is unset (0) or
-    ///     unreachable. Alerts and the lottery settings audit notices use this (spec §7, §5.10).
+    ///     unreachable. The lottery audit notices use this (spec §7, §5.10); it never pings anyone.
     /// </summary>
     Task PostInLogChannelAsync(string message);
 

@@ -91,10 +91,10 @@ async function award() {
       Give additional guesses to specific members, for example for an event. The reason is stored on the award.
     </p>
 
-    <div v-if="error" class="message message--error" role="alert">
+    <div v-if="error" class="alert error" role="alert">
       {{ error }}
     </div>
-    <div v-if="success" class="message message--success" role="status">
+    <div v-if="success" class="alert success" role="status">
       {{ success }}
     </div>
 
@@ -285,25 +285,6 @@ async function award() {
 .actions {
   display: flex;
   gap: 0.5rem;
-}
-
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  margin-bottom: 0.75rem;
-  font-size: 0.85rem;
-}
-
-.message--error {
-  background: var(--msg-error-bg);
-  color: var(--msg-error-fg);
-  border: 1px solid var(--msg-error-border);
-}
-
-.message--success {
-  background: var(--msg-success-bg);
-  color: var(--msg-success-fg);
-  border: 1px solid var(--msg-success-border);
 }
 
 /* Tablet: the card uses the full width once the sidebar is gone. */

@@ -57,6 +57,12 @@ public interface ILotteryRoundRepository : IBaseRepository<LotteryRound>, IIndex
     /// <summary>Records that the round's guess set is completely copied into its entries.</summary>
     Task MarkEntriesFrozenAsync(string roundKey);
 
+    /// <summary>
+    ///     Keeps a voided attempt's winner rows on the round before a re-run replaces them. Adding the same rows again
+    ///     (a re-run retried after a crash) changes nothing.
+    /// </summary>
+    Task ArchiveVoidedWinnersAsync(string roundKey, int attempt, IReadOnlyCollection<LotteryWinner> winners);
+
     /// <summary>Moves <c>drawing</c> to <c>drawn</c>: the result, entries, winners and ledger are all persisted.</summary>
     Task<LotteryRound?> TryMarkDrawnAsync(string roundKey, long potAfter, DateTime retryUntilUtc);
 

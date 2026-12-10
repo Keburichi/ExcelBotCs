@@ -81,10 +81,10 @@ function onTabKey(event: KeyboardEvent, index: number) {
       Loading the lottery state…
     </p>
 
-    <p v-if="error" class="message message--error" role="alert">
+    <p v-if="error" class="alert error" role="alert">
       {{ error }}
     </p>
-    <p v-if="notice" class="message message--success" role="status">
+    <p v-if="notice" class="alert success" role="status">
       {{ notice }}
     </p>
 
@@ -231,26 +231,6 @@ function onTabKey(event: KeyboardEvent, index: number) {
   color: var(--fg);
   background: color-mix(in oklab, var(--link) 14%, var(--card));
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--link) 24%, var(--border));
-}
-
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.message--error {
-  background: var(--msg-error-bg);
-  color: var(--msg-error-fg);
-  border: 1px solid var(--msg-error-border);
-}
-
-.message--success {
-  background: var(--msg-success-bg);
-  color: var(--msg-success-fg);
-  border: 1px solid var(--msg-success-border);
 }
 
 @media (max-width: 600px) {

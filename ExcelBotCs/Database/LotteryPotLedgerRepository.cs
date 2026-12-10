@@ -10,8 +10,13 @@ namespace ExcelBotCs.Database;
 public class LotteryPotLedgerRepository : BaseRepository<LotteryPotLedgerEntry>, ILotteryPotLedgerRepository
 {
     public LotteryPotLedgerRepository(IMongoClient mongoClient, IOptions<DatabaseOptions> databaseOptions)
-        : base(mongoClient, databaseOptions, "lottery_pot_ledger")
+        : base(mongoClient, databaseOptions)
     {
+    }
+
+    protected override string GetCollectionName()
+    {
+        return "lottery_pot_ledger";
     }
 
     /// <summary>Contention on the pot is a handful of admins and one scheduler; this bound is never reached in practice.</summary>

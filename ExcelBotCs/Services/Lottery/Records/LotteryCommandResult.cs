@@ -1,41 +1,46 @@
+using System.Text.Json.Serialization;
 using ExcelBotCs.Modules.Lottery;
 
 namespace ExcelBotCs.Services.Lottery.Records;
 
 /// <summary>
-///     The codes every admin mutation answers with (they are part of the JSON API), so the page reacts to a code and
-///     never parses prose. The controller maps each one to its HTTP status in one place.
+///     The codes every admin mutation answers with (they are part of the JSON API, as the kebab-case text), so the page
+///     reacts to a code and never parses prose. The controller maps each one to its HTTP status in one place.
 /// </summary>
-public static class LotteryCommandCode
+[JsonConverter(typeof(JsonStringEnumConverter<LotteryCommandCode>))]
+public enum LotteryCommandCode
 {
     /// <summary>The mutation changed something (a payout moved, settings were saved).</summary>
-    public const string Updated = "updated";
+    [JsonStringEnumMemberName("updated")] Updated,
 
     /// <summary>The request asked for the state that is already stored (a second click); nothing changed.</summary>
-    public const string Unchanged = "unchanged";
+    [JsonStringEnumMemberName("unchanged")] Unchanged,
 
-    public const string Created = "created";
-    public const string Removed = "removed";
-    public const string Assigned = "assigned";
+    [JsonStringEnumMemberName("created")] Created,
+    [JsonStringEnumMemberName("removed")] Removed,
+    [JsonStringEnumMemberName("assigned")] Assigned,
 
     /// <summary>A pot correction was recorded (possibly clamped, possibly replayed from its idempotency key).</summary>
-    public const string Applied = "applied";
+    [JsonStringEnumMemberName("applied")] Applied,
 
-    public const string NotFound = "not-found";
+    [JsonStringEnumMemberName("not-found")] NotFound,
 
     /// <summary>The request failed validation; <see cref="LotteryCommandResult{T}.Errors" /> names the fields.</summary>
-    public const string Invalid = "invalid";
+    [JsonStringEnumMemberName("invalid")] Invalid,
 
-    public const string InvalidStatus = "invalid-status";
+    [JsonStringEnumMemberName("invalid-status")] InvalidStatus,
+
+    /// <summary>A paging cursor that this API did not issue, or one that no longer decodes.</summary>
+    [JsonStringEnumMemberName("invalid-cursor")] InvalidCursor,
 
     /// <summary>An in-pool item with that name already exists.</summary>
-    public const string Duplicate = "duplicate";
+    [JsonStringEnumMemberName("duplicate")] Duplicate,
 
     /// <summary>The prize already belongs to a winner.</summary>
-    public const string Awarded = "awarded";
+    [JsonStringEnumMemberName("awarded")] Awarded,
 
     /// <summary>The state machine does not allow the move, or another admin moved the record first.</summary>
-    public const string InvalidTransition = "invalid-transition";
+    [JsonStringEnumMemberName("invalid-transition")] InvalidTransition
 }
 
 /// <summary>
@@ -44,7 +49,7 @@ public static class LotteryCommandCode
 /// </summary>
 public sealed record LotteryCommandResult<T>(
     bool Success,
-    string Code,
+    LotteryCommandCode Code,
     string Message,
     T? Value,
     IReadOnlyList<LotterySettingsValidationError> Errors)
@@ -57,18 +62,18 @@ public sealed record LotteryCommandResult<T>(
 
 /// <summary>A rejection that converts to the <see cref="LotteryCommandResult{T}" /> of whichever command returns it.</summary>
 public readonly record struct LotteryCommandFailure(
-    string Code,
+    LotteryCommandCode Code,
     string Message,
     IReadOnlyList<LotterySettingsValidationError> Errors);
 
 public static class LotteryCommand
 {
-    public static LotteryCommandResult<T> Ok<T>(string code, string message, T value)
+    public static LotteryCommandResult<T> Ok<T>(LotteryCommandCode code, string message, T value)
     {
         return new LotteryCommandResult<T>(true, code, message, value, []);
     }
 
-    public static LotteryCommandFailure Fail(string code, string message,
+    public static LotteryCommandFailure Fail(LotteryCommandCode code, string message,
         IReadOnlyList<LotterySettingsValidationError>? errors = null)
     {
         return new LotteryCommandFailure(code, message, errors ?? []);
