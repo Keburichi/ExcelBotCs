@@ -101,7 +101,7 @@ public class LotteryArchiveBackfillServiceTests : MongoDbTest
 
         result.ResultsProcessed.ShouldBe(2);
         result.RoundsCreated.ShouldBe(2);
-        (await _rounds.GetByStatusAsync(LotteryRoundStatus.Completed)).Count.ShouldBe(2);
+        (await _rounds.GetAsync()).Count(round => round.Status == LotteryRoundStatus.Completed).ShouldBe(2);
     }
 
     [Fact]

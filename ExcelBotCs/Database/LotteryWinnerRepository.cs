@@ -34,8 +34,7 @@ public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWi
         // No unique index: historical rows share a round with DiscordId null and a shared draw has two winners.
         return
         [
-            // The timeline order. It also serves every RoundKey equality read, which is why the single-field RoundKey
-            // index is obsolete.
+            // The timeline order. It also serves every RoundKey equality read, so RoundKey needs no index of its own.
             Index("ix_lottery_winners_RoundKey_DateCreated_Id",
                 Combine(Descending(w => w.RoundKey), Ascending(w => w.DateCreated), Ascending(w => w.Id))),
             // The payouts table filtered by status in the same order, and the pending-count badge.
@@ -45,12 +44,6 @@ public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWi
             Index("ix_lottery_winners_DiscordId", Ascending(w => w.DiscordId)),
             Index("ix_lottery_winners_Guess", Ascending(w => w.Guess))
         ];
-    }
-
-    /// <summary><c>ix_lottery_winners_RoundKey</c> is a prefix of <c>ix_lottery_winners_RoundKey_DateCreated_Id</c>.</summary>
-    protected override IReadOnlyList<string> GetObsoleteIndexNames()
-    {
-        return ["ix_lottery_winners_RoundKey"];
     }
 
     public async Task<List<LotteryWinner>> GetByRoundKeyAsync(LotteryRoundKey roundKey)

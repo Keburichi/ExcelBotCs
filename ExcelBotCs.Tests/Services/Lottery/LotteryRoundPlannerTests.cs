@@ -276,16 +276,8 @@ public class LotteryRoundPlannerTests
     }
 
     [Fact]
-    public void Statuses_ClassifyBlockingResumableAndGuessWindows()
+    public void Statuses_ClassifyResumableAndGuessWindows()
     {
-        LotteryRoundStatus.Drawing.BlocksTheSchedule().ShouldBeTrue();
-        LotteryRoundStatus.Drawn.BlocksTheSchedule().ShouldBeTrue();
-        LotteryRoundStatus.Announced.BlocksTheSchedule().ShouldBeTrue();
-        LotteryRoundStatus.Failed.BlocksTheSchedule().ShouldBeTrue();
-        LotteryRoundStatus.Completed.BlocksTheSchedule().ShouldBeFalse();
-        LotteryRoundStatus.Skipped.BlocksTheSchedule().ShouldBeFalse();
-        LotteryRoundStatus.Voided.BlocksTheSchedule().ShouldBeFalse();
-
         LotteryRoundStatus.Drawing.CanResumeAutomatically().ShouldBeTrue();
         LotteryRoundStatus.Failed.CanResumeAutomatically().ShouldBeFalse();
 

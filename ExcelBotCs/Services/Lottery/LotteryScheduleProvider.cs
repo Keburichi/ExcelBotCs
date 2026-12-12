@@ -24,12 +24,6 @@ public class LotteryScheduleProvider : ILotteryScheduleProvider
         return LotterySchedule.CreateFrom(settings);
     }
 
-    public async Task<LotteryScheduleSlot> GetNextSlotAsync(CancellationToken cancellationToken = default)
-    {
-        var schedule = await GetScheduleAsync(cancellationToken);
-        return await _rounds.ResolveNextSlotAsync(schedule, _time.GetUtcNow());
-    }
-
     public async Task<LotteryRoundKey> GetCurrentRoundKeyAsync(CancellationToken cancellationToken = default)
     {
         var schedule = await GetScheduleAsync(cancellationToken);

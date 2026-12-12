@@ -13,8 +13,6 @@ public interface ILotteryRoundRepository : IBaseRepository<LotteryRound>, IIndex
 {
     Task<LotteryRound?> GetByRoundKeyAsync(LotteryRoundKey roundKey);
 
-    Task<List<LotteryRound>> GetByStatusAsync(LotteryRoundStatus status);
-
     /// <summary>The most recently scheduled rounds, newest first.</summary>
     Task<List<LotteryRound>> GetLatestAsync(int limit);
 
@@ -62,7 +60,7 @@ public interface ILotteryRoundRepository : IBaseRepository<LotteryRound>, IIndex
     Task<LotteryRound?> TrySetWinningNumberAsync(LotteryRoundKey roundKey, int winningNumber, DateTime runAtUtc, long potBefore);
 
     /// <summary>Records that the round's guess set is completely copied into its entries.</summary>
-    Task MarkEntriesFrozenAsync(LotteryRoundKey roundKey);
+    Task MarkEntriesFrozenAsync(LotteryRoundKey roundKey, DateTime frozenAtUtc);
 
     /// <summary>
     ///     Keeps a voided attempt's winner rows on the round before they leave the live winners. Adding the same
@@ -101,10 +99,11 @@ public interface ILotteryRoundRepository : IBaseRepository<LotteryRound>, IIndex
     /// <summary>
     ///     Re-opens a voided round for a fresh draw of the same date (spec §5.1 "Redo"): back to <c>scheduled</c>, the
     ///     voided result cleared and <c>Attempt</c> incremented so the new run's ledger keys are attempt-scoped. The void
-    ///     reason, actor and time are preserved for the audit trail. <paramref name="keepEntries" /> keeps the frozen
-    ///     guess set for the re-run; otherwise the round copies the live guesses again.
+    ///     reason, actor and time are preserved for the audit trail. <paramref name="entriesFrozenAtUtc" /> keeps the
+    ///     frozen guess set for the re-run; with <c>null</c> the round copies the live guesses again.
     /// </summary>
-    Task<LotteryRound?> TryReopenVoidedAsync(LotteryRoundKey roundKey, DateTime nowUtc, bool keepEntries);
+    Task<LotteryRound?> TryReopenVoidedAsync(LotteryRoundKey roundKey, DateTime nowUtc,
+        DateTime? entriesFrozenAtUtc);
 
     /// <summary>Moves a single scheduled round to a new date; the round key follows it. Guesses carry.</summary>
     Task<LotteryRound?> TryRescheduleAsync(LotteryRoundKey currentRoundKey, LotteryRoundKey newRoundKey, DateTime scheduledAtUtc);

@@ -42,7 +42,7 @@ migration and the backfill are registered in `AddDomainServices`.
 idempotency keys), `NextRetryAt` (nullable), `LastError` (nullable), `WinningNumber` (nullable), `PotBefore` /
 `PotAfter` (nullable), `AnnouncementMessageId` (nullable), `PostingStartedAt` (nullable), `ClaimedAt` (nullable),
 `ClaimOwner` (nullable), `VoidReason` / `VoidedAt` / `VoidedByDiscordId` (nullable, the void audit trail),
-`EntriesFrozen` (set once the draw has copied the guesses into `lottery_entries`; a re-run of a voided round draws
+`EntriesFrozenAt` (set once the draw has copied the guesses into `lottery_entries`; a re-run of a voided round draws
 from those frozen entries, and cleanup removes only the guesses they recorded, so a guess placed after the draw
 survives for the next round), `VoidedWinners` (the winner rows of voided attempts, each with its `Attempt`;
 the void moves them here out of `lottery_winners`, so the history, the last five and the payouts no longer show them
@@ -129,10 +129,7 @@ aggregation cheap; `ix_lottery_entries_Number` does the same for "most guessed n
 `lottery_results` gets no index from this migration.
 
 Compound indexes follow equality-then-sort order, so the sorted reads (the history and payouts pages, the scheduler's
-"newest round in this status", the in-pool queue) are answered from the index without an in-memory sort. The
-single-field indexes an earlier version created — `ix_lottery_rounds_Status`, `ix_lottery_winners_RoundKey`,
-`ix_lottery_prize_pool_Status` — are prefixes of these compound indexes; `EnsureIndexesAsync` drops them
-(`GetObsoleteIndexNames`) after the replacement exists.
+"newest round in this status", the in-pool queue) are answered from the index without an in-memory sort.
 
 ## Two uniqueness guarantees
 

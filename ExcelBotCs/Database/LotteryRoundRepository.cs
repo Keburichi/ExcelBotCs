@@ -51,22 +51,9 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
         ];
     }
 
-    /// <summary><c>ix_lottery_rounds_Status</c> is a prefix of <c>ix_lottery_rounds_Status_ScheduledAt</c>.</summary>
-    protected override IReadOnlyList<string> GetObsoleteIndexNames()
-    {
-        return ["ix_lottery_rounds_Status"];
-    }
-
     public async Task<LotteryRound?> GetByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         return await Collection.Find(r => r.RoundKey == roundKey).FirstOrDefaultAsync();
-    }
-
-    public async Task<List<LotteryRound>> GetByStatusAsync(LotteryRoundStatus status)
-    {
-        return await Collection.Find(r => r.Status == status)
-            .SortByDescending(r => r.ScheduledAt)
-            .ToListAsync();
     }
 
     public async Task<List<LotteryRound>> GetLatestAsync(int limit)
@@ -245,9 +232,9 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             .Set(r => r.DateModified, nowUtc));
     }
 
-    public async Task MarkEntriesFrozenAsync(LotteryRoundKey roundKey)
+    public async Task MarkEntriesFrozenAsync(LotteryRoundKey roundKey, DateTime frozenAtUtc)
     {
-        await Collection.UpdateOneAsync(ByKey(roundKey), Update.Set(r => r.EntriesFrozen, true));
+        await Collection.UpdateOneAsync(ByKey(roundKey), Update.Set(r => r.EntriesFrozenAt, frozenAtUtc));
     }
 
     public async Task ArchiveVoidedWinnersAsync(LotteryRoundKey roundKey, int attempt,
@@ -260,14 +247,15 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             Update.AddToSetEach(r => r.VoidedWinners, archived).Set(r => r.DateModified, DateTime.UtcNow));
     }
 
-    public Task<LotteryRound?> TryReopenVoidedAsync(LotteryRoundKey roundKey, DateTime nowUtc, bool keepEntries)
+    public Task<LotteryRound?> TryReopenVoidedAsync(LotteryRoundKey roundKey, DateTime nowUtc,
+        DateTime? entriesFrozenAtUtc)
     {
         // The result of the voided attempt is cleared and the attempt number bumped, so the fresh draw computes a new
         // number, a new pot and attempt-scoped ledger keys. The void reason/actor/time stay: the date's history keeps
         // the audit of what was undone.
         return TransitionAsync(roundKey, LotteryRoundStatus.Voided, ClearFailure(ClearClaim(Update
             .Set(r => r.Status, LotteryRoundStatus.Scheduled)
-            .Set(r => r.EntriesFrozen, keepEntries)
+            .Set(r => r.EntriesFrozenAt, entriesFrozenAtUtc)
             .Set(r => r.WinningNumber, null)
             .Set(r => r.PotBefore, null)
             .Set(r => r.PotAfter, null)

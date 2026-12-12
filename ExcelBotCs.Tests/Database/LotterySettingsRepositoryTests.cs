@@ -3,6 +3,7 @@ using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.TestFramework.Database;
+using ExcelBotCs.Tests.Utils;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using static ExcelBotCs.Tests.Utils.TestRoundKeys;

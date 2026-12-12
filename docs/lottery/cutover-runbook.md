@@ -31,11 +31,11 @@ Check it took, through the two surfaces you will use for the rest of the runbook
   is reported in `automationNote` (see [Reading `/health`](#reading-health)).
 - `/lottery/admin` → status pill **Disabled**, scheduler off.
 
-While you are here, set `WebBaseUrl` to the **public** site URL (`https://lottery.example.com`, no trailing slash).
+While you are here, check that `Jwt:Issuer` is the **public** site URL, or set `WebBaseUrl` to it (no trailing slash).
 Every announcement carries a `/lottery/history` link, the void annotation carries a `/lottery/admin` link, and the
-needs-admin alerts link the admin page too. The repository's `appsettings.fc-server.json` ships
-`https://localhost:5032` as a **placeholder**: the startup check accepts it because it is an absolute URL, so a
-forgotten value does not degrade the start — it just sends every operator and member to their own machine.
+needs-admin alerts link the admin page too. The shipped `Jwt:Issuer` is a
+`localhost` **placeholder**: the startup check accepts it because it is an absolute URL, so a forgotten value does not
+degrade the start — it just sends every operator and member to their own machine.
 
 ## 2. Create the collections and indexes
 

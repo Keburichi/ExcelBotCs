@@ -21,17 +21,6 @@ public enum LotteryRoundStatus
 
 public static class LotteryRoundStatusExtensions
 {
-    /// <summary>
-    ///     A round in one of these statuses is unfinished: the next scheduled round must not run until an admin retries
-    ///     or voids it (spec §5.10). <see cref="LotteryRoundStatus.Failed" /> is included even though it never retries
-    ///     on its own.
-    /// </summary>
-    public static bool BlocksTheSchedule(this LotteryRoundStatus status)
-    {
-        return status is LotteryRoundStatus.Drawing or LotteryRoundStatus.Drawn or LotteryRoundStatus.Announced
-            or LotteryRoundStatus.Failed;
-    }
-
     /// <summary>The statuses the scheduler resumes by itself: a claimed draw, a pending announcement and its cleanup.</summary>
     public static bool CanResumeAutomatically(this LotteryRoundStatus status)
     {

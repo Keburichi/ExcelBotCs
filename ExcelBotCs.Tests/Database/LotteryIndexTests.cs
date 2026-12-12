@@ -124,25 +124,6 @@ public class LotteryIndexTests : MongoDbTest
     }
 
     [Fact]
-    public async Task EnsureIndexesAsync_DropsTheSingleFieldIndexesACompoundIndexReplaced()
-    {
-        // A database migrated by the earlier index set still carries the single-field indexes.
-        var database = _mongoClient.GetDatabase("TestDatabase");
-        await database.GetCollection<BsonDocument>("lottery_rounds").Indexes.CreateOneAsync(
-            new CreateIndexModel<BsonDocument>(new BsonDocument("Status", 1),
-                new CreateIndexOptions { Name = "ix_lottery_rounds_Status" }));
-        await database.GetCollection<BsonDocument>("lottery_winners").Indexes.CreateOneAsync(
-            new CreateIndexModel<BsonDocument>(new BsonDocument("RoundKey", 1),
-                new CreateIndexOptions { Name = "ix_lottery_winners_RoundKey" }));
-
-        await EnsureAllIndexesAsync();
-
-        (await ReadIndexesAsync("lottery_rounds")).ShouldNotContainKey("ix_lottery_rounds_Status");
-        (await ReadIndexesAsync("lottery_winners")).ShouldNotContainKey("ix_lottery_winners_RoundKey");
-        (await ReadIndexesAsync("lottery_rounds")).ShouldContainKey("ix_lottery_rounds_Status_ScheduledAt");
-    }
-
-    [Fact]
     public async Task SequenceIndex_AllowsManyUnsequencedEntries_ButRejectsADuplicateSequence()
     {
         await EnsureAllIndexesAsync();

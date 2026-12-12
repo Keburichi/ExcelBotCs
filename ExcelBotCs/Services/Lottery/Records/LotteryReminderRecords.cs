@@ -84,9 +84,6 @@ public static class LotteryReminderDisposition
     /// <summary>The startup check found bad or missing configuration; the scheduler is off until it is fixed.</summary>
     public const string StartupDegraded = "startup-degraded";
 
-    /// <summary>There is no upcoming draw to remind about.</summary>
-    public const string NoUpcomingRound = "no-upcoming-round";
-
     /// <summary>The upcoming round was skipped, voided, completed or already ran, so it gets no reminder.</summary>
     public const string Skipped = "skipped";
 
@@ -111,6 +108,4 @@ public sealed record LotteryReminderOutcome(
     int Recipients = 0)
 {
     public bool Posted => Disposition == LotteryReminderDisposition.Sent;
-
-    public bool HasAudience => Recipients > 0;
 }

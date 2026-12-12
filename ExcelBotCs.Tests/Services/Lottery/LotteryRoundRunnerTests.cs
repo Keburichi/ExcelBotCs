@@ -399,7 +399,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         result.Action.ShouldBe(LotteryRunDisposition.Ran);
 
-        var skipped = (await _rounds.GetByStatusAsync(LotteryRoundStatus.Skipped))
+        var skipped = (await _rounds.GetAsync()).Where(round => round.Status == LotteryRoundStatus.Skipped)
             .Select(round => round.RoundKey).OrderBy(key => key).ToList();
         skipped.ShouldBe([Key("2026-10-20"), Key("2026-10-27")]);
 
@@ -1207,7 +1207,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
     }
 
     [Fact]
-    public async Task TickAsync_Completing_RemovesOnlyTheExtraGuessesGrantedBeforeTheScheduledDraw()
+    public async Task TickAsync_Completing_RemovesOnlyTheExtraGuessesGrantedBeforeTheDraw()
     {
         await SeedCompletedRoundAsync("2026-11-03");
         await SeedExtraGuessAtAsync(7001UL, "2026-11-08T12:00:00");
@@ -1221,6 +1221,22 @@ public class LotteryRoundRunnerTests : MongoDbTest
     }
 
     [Fact]
+    public async Task RunNowAsync_DrawnDaysLate_RemovesTheExtraGuessesGrantedUpToTheActualDraw()
+    {
+        await SeedCompletedRoundAsync("2026-11-03");
+        // Scheduled for Tuesday 19:00 UTC but drawn on Thursday: Wednesday's grant could still be used for this round.
+        await SeedExtraGuessAtAsync(7001UL, "2026-11-11T12:00:00");
+        _time.Set(TestInstants.Utc("2026-11-12T19:00:00"));
+        await SeedExtraGuessAtAsync(7002UL, "2026-11-12T19:30:00");
+        _numbers.DefaultNumber = 50;
+
+        await _runner.RunNowAsync(9001UL);
+
+        (await ReadRoundAsync("2026-11-10"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+        (await _extraGuesses.GetAsync()).ShouldHaveSingleItem().DiscordId.ShouldBe(7002UL);
+    }
+
+    [Fact]
     public async Task RunNowAsync_ReRunningAVoidedCompletedRound_KeepsTheNextRoundsExtraGuesses()
     {
         await SeedCompletedRoundAsync("2026-11-03");
@@ -1230,6 +1246,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         // Officers granted an extra guess for the next round after this one completed.
         await SeedExtraGuessAtAsync(7003UL, "2026-11-11T18:00:00");
+        _time.Set(TestInstants.Utc("2026-11-12T19:00:00"));
 
         await _runner.RunNowAsync(9001UL);
 
@@ -1292,13 +1309,13 @@ public class LotteryRoundRunnerTests : MongoDbTest
     #region Status
 
     [Fact]
-    public async Task GetPotAsync_OnALedgerWithoutTheManualSeed_ReturnsTheBasePotAndWritesNothing()
+    public async Task GetStatusAsync_OnALedgerWithoutTheManualSeed_ReturnsTheBasePotAndWritesNothing()
     {
         // Spec §6: "Opening pot (exactly one document at cutover; no auto set)". An unseeded deployment must stay
         // unseeded: the balance is the configured base pot and no ledger row appears behind the operator's back.
         (await _ledger.GetLatestAsync(10)).ShouldBeEmpty();
 
-        var pot = await _runner.GetPotAsync();
+        var pot = (await _runner.GetStatusAsync()).Pot;
 
         pot.ShouldBe(BasePot);
         (await _ledger.GetLatestAsync(10)).ShouldBeEmpty();

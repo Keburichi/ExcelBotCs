@@ -117,28 +117,6 @@ public class LotteryRoundRepositoryTests : MongoDbTest
     }
 
     [Fact]
-    public async Task GetByStatusAsync_ReturnsOnlyRoundsInThatStatus()
-    {
-        await _repository.CreateAsync(new LotteryRound
-        {
-            RoundKey = Key("2026-08-11"),
-            Status = LotteryRoundStatus.Scheduled,
-            ScheduledAt = new DateTime(2026, 8, 11, 18, 0, 0, DateTimeKind.Utc)
-        });
-        await _repository.CreateAsync(new LotteryRound
-        {
-            RoundKey = Key("2026-08-18"),
-            Status = LotteryRoundStatus.Completed,
-            ScheduledAt = new DateTime(2026, 8, 18, 18, 0, 0, DateTimeKind.Utc)
-        });
-
-        var scheduled = await _repository.GetByStatusAsync(LotteryRoundStatus.Scheduled);
-
-        scheduled.Count.ShouldBe(1);
-        scheduled[0].RoundKey.ShouldBe(Key("2026-08-11"));
-    }
-
-    [Fact]
     public async Task GetLatestAsync_ReturnsRoundsNewestFirst()
     {
         await _repository.CreateAsync(new LotteryRound

@@ -4,7 +4,7 @@ namespace ExcelBotCs.Database;
 
 /// <summary>
 ///     The index migration (see docs/lottery/operations.md): every repository registered as an
-///     <see cref="IIndexedRepository" /> creates its indexes and drops the ones it made obsolete. A new collection joins
+///     <see cref="IIndexedRepository" /> creates its indexes. A new collection joins
 ///     the migration by being registered, not by being added here.
 /// </summary>
 public class RepositoryIndexInitializer : IRepositoryIndexInitializer

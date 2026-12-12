@@ -62,10 +62,4 @@ public interface ILotteryRoundRunner
 
     /// <summary>The admin/health read model: automation state, pot, last round, blocking round and the next run.</summary>
     Task<LotteryStatusSnapshot> GetStatusAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    ///     The current pot derived from the ledger — the newest <c>BalanceAfter</c>, or the base pot when the ledger is
-    ///     empty. It never writes: the opening balance is a manual seed (spec §6 "no auto set").
-    /// </summary>
-    Task<long> GetPotAsync(CancellationToken cancellationToken = default);
 }

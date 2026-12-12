@@ -48,11 +48,12 @@ public class LotteryRound : BaseEntity
     public DateTime? RetryUntil { get; set; }
 
     /// <summary>
-    ///     Set once every live guess has been copied into <c>lottery_entries</c>. From then on the entries are the
-    ///     round's guess set: a retry or a re-run after a void draws from them and never reads the live guesses again,
-    ///     which may already belong to the next round.
+    ///     When the draw froze the guess set; <c>null</c> until every live guess has been copied into
+    ///     <c>lottery_entries</c>. From then on the entries are the round's guess set: a retry or a re-run after a void
+    ///     draws from them and never reads the live guesses again, which may already belong to the next round. Extra
+    ///     guesses granted later are for the next round too, so the cleanup keeps them.
     /// </summary>
-    public bool EntriesFrozen { get; set; }
+    public DateTime? EntriesFrozenAt { get; set; }
 
     public int? WinningNumber { get; set; }
     public long? PotBefore { get; set; }

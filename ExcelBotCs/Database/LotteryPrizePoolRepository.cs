@@ -30,12 +30,6 @@ public class LotteryPrizePoolRepository : BaseRepository<LotteryPrize>, ILottery
         ];
     }
 
-    /// <summary><c>ix_lottery_prize_pool_Status</c> is a prefix of <c>ix_lottery_prize_pool_Status_AddedAt_Id</c>.</summary>
-    protected override IReadOnlyList<string> GetObsoleteIndexNames()
-    {
-        return ["ix_lottery_prize_pool_Status"];
-    }
-
     public async Task<int> CountInPoolAsync()
     {
         return (int)await Collection.CountDocumentsAsync(p => p.Status == LotteryPrizePoolStatus.InPool);

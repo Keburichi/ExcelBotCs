@@ -96,10 +96,9 @@ Three things the maintenance commands do **not** do, and one day-to-day recovery
   `Lottery:Automation:BasePot` until the first write — so an unseeded deployment reports 1,000,000 Gil rather than the
   historical pot. Insert exactly one opening-balance entry with the shape in
   [`manual-seed.md`](manual-seed.md#shape-2--the-opening-pot).
-- **`WebBaseUrl` is the public URL, not a placeholder.** The repository's `appsettings.fc-server.json` ships
-  `https://localhost:5032`; the startup check only verifies that it is an absolute `http(s)` URL, so a forgotten value
-  does not degrade the start — it silently points every announcement, void annotation and alert link at the operator's
-  own machine. Set it to the public site URL (no trailing slash).
+- **Links use `WebBaseUrl`, or `Jwt:Issuer` when it is unset.** The shipped `Jwt:Issuer` is a `localhost` placeholder; the
+  startup check only verifies that the result is an absolute `http(s)` URL, so a forgotten value does not degrade the
+  start — it silently points every announcement, void annotation and alert link at the operator's own machine.
 - **A wrong draw is recovered by voiding it and running the date again.** **Void last draw** reverses the round's
   ledger movements and annotates the post; **Run now** then re-opens the voided due round and draws it again with
   attempt-scoped ledger keys. A round on the wrong date is moved with **Move one round** on the Schedule tab

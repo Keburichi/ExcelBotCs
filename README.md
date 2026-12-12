@@ -72,15 +72,15 @@ FFLOGS__CLIENTSECRET=your_fflogs_client_secret
 # FFLOGS__DELAYBETWEENREQUESTSMS=500                   # default
 
 # ── Lottery automation ────────────────────────────────────────────────────────
-# Deployment kill switch and dry run. Keep the JSON's exact casing for nested keys (see AGENTS.md): an
+# Deployment kill switch and dry run. Keep the JSON's exact casing for nested keys: an
 # all-uppercase name creates a second config entry and the lookup silently misses it.
 # Leave Enabled=false and DryRun=true until the cutover in docs/lottery/cutover-runbook.md says otherwise.
 Lottery__Automation__Enabled=false
 Lottery__Automation__DryRun=true
 Lottery__Automation__BasePot=1000000
 Lottery__Automation__WeeklyIncrement=1000000
-# Public base URL for the links the bot posts (history page, admin links), e.g. https://your-domain.com
-WebBaseUrl=https://your-domain.com
+# Public base URL for the links the bot posts. Only needed when it differs from JWT__ISSUER, its fallback.
+# WebBaseUrl=https://your-domain.com
 ```
 
 All `SECTION__KEY` variables are loaded directly into the container via `env_file` and are picked up automatically by ASP.NET Core's configuration system (`__` maps to `:` as the section separator).

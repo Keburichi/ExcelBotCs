@@ -33,11 +33,4 @@ public class LotterySettingsHistoryRepository : BaseRepository<LotterySettingsHi
             .SortByDescending(h => h.Version)
             .FirstOrDefaultAsync();
     }
-
-    public async Task<List<LotterySettingsHistory>> GetBySettingsKeyAsync(string settingsKey)
-    {
-        return await Collection.Find(h => h.SettingsKey == settingsKey)
-            .SortBy(h => h.Version)
-            .ToListAsync();
-    }
 }

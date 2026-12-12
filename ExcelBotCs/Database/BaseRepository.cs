@@ -73,31 +73,6 @@ public abstract class BaseRepository<T> : IBaseRepository<T>, IIndexedRepository
     {
         var indexModels = GetIndexModels();
         if (indexModels.Count > 0) await Collection.Indexes.CreateManyAsync(indexModels);
-
-        await DropObsoleteIndexesAsync();
-    }
-
-    /// <summary>
-    ///     Names of indexes an earlier version created that a newer, compound index now makes redundant. They are
-    ///     dropped after the replacement exists, so a query is never left without an index.
-    /// </summary>
-    protected virtual IReadOnlyList<string> GetObsoleteIndexNames()
-    {
-        return [];
-    }
-
-    private async Task DropObsoleteIndexesAsync()
-    {
-        var obsolete = GetObsoleteIndexNames();
-        if (obsolete.Count == 0) return;
-
-        using var cursor = await Collection.Indexes.ListAsync();
-        var existing = (await cursor.ToListAsync())
-            .Select(index => index.GetValue("name", "").AsString)
-            .ToHashSet(StringComparer.Ordinal);
-
-        foreach (var name in obsolete.Where(existing.Contains))
-            await Collection.Indexes.DropOneAsync(name);
     }
 
     /// <summary>Builds an ascending key definition; use <see cref="Combine" /> for compound indexes.</summary>
@@ -164,18 +139,8 @@ public abstract class BaseRepository<T> : IBaseRepository<T>, IIndexedRepository
     protected static UpdateDefinitionBuilder<T> Update => Builders<T>.Update;
 
     /// <summary>
-    ///     Applies <paramref name="update" /> to the first document matching <paramref name="filter" />. The filter
-    ///     carries the precondition (a compare-and-set), so <c>false</c> means it no longer held.
-    /// </summary>
-    protected async Task<bool> TryUpdateAsync(FilterDefinition<T> filter, UpdateDefinition<T> update)
-    {
-        var result = await Collection.UpdateOneAsync(filter, update);
-        return result.MatchedCount > 0;
-    }
-
-    /// <summary>
-    ///     <see cref="TryUpdateAsync" /> that returns the document as it is after the update, or <c>null</c> when the
-    ///     precondition no longer held.
+    ///     Applies <paramref name="update" /> to the first document matching <paramref name="filter" /> and returns it as
+    ///     it is afterwards. The filter carries the precondition (a compare-and-set): <c>null</c> means it no longer held.
     /// </summary>
     protected Task<T?> TryUpdateAndGetAsync(FilterDefinition<T> filter, UpdateDefinition<T> update)
     {

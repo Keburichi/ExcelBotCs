@@ -1,6 +1,15 @@
 using System.Reflection;
+using Discord;
 using Discord.Interactions;
+using Discord.WebSocket;
+using ExcelBotCs.Discord;
+using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Services.Discord.Interfaces;
+using ExcelBotCs.Services.Lottery.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Moq;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -47,5 +56,31 @@ public class LotteryReminderInteractionWiringTests
         handler.ShouldNotBeNull();
         handler!.Name.ShouldBe(nameof(LotteryInteraction.TurnOffReminders));
         handler.GetParameters().ShouldBeEmpty("the opt-out handler takes no component arguments");
+    }
+
+    /// <summary>
+    ///     The attribute alone proves nothing: inside a command group Discord.Net prefixes the custom id with the group
+    ///     name unless told otherwise, so this asks the real interaction service to route the id the button sends.
+    /// </summary>
+    [Fact]
+    public async Task TheOptOutButton_IsFoundByTheInteractionService()
+    {
+        using var client = new DiscordSocketClient();
+        using var interactions = new InteractionService(client);
+        var services = new ServiceCollection()
+            .AddSingleton(Mock.Of<ILotteryService>())
+            .AddSingleton(Mock.Of<ILotteryReminderService>())
+            .AddSingleton(Mock.Of<IDiscordBotClient>())
+            .AddSingleton(Options.Create(new DiscordBotOptions()))
+            .BuildServiceProvider();
+        await interactions.AddModuleAsync<LotteryInteraction>(services);
+
+        var click = new Mock<IComponentInteraction>();
+        click.Setup(c => c.Data.CustomId).Returns(LotteryReminderComponents.OptOutCustomId);
+
+        var result = interactions.SearchComponentCommand(click.Object);
+
+        result.IsSuccess.ShouldBeTrue(result.ErrorReason);
+        result.Command.MethodName.ShouldBe(nameof(LotteryInteraction.TurnOffReminders));
     }
 }

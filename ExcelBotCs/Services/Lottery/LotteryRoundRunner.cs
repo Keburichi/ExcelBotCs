@@ -129,11 +129,12 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             // copies the live guesses again, which are still its own because it never completed. The voided
             // attempt's winners left the live rows at the void; archiving again only picks up rows a crash left behind.
             // It happens before the round re-opens, so the re-run stays repeatable.
-            var keepEntries = existing.EntriesFrozen || existing.WinningNumber is not null;
-            if (!keepEntries)
+            var entriesFrozenAt = existing.EntriesFrozenAt ??
+                                  (existing.WinningNumber is null ? null : existing.RunAt ?? existing.ScheduledAt);
+            if (entriesFrozenAt is null)
                 await _entries.DeleteByRoundKeyAsync(target.RoundKey);
             await ArchiveWinnersAsync(existing);
-            existing = await _rounds.TryReopenVoidedAsync(target.RoundKey, now.UtcDateTime, keepEntries);
+            existing = await _rounds.TryReopenVoidedAsync(target.RoundKey, now.UtcDateTime, entriesFrozenAt);
             if (existing is null)
                 return new LotteryRunResult(LotteryRunDisposition.AlreadyRun,
                     $"Round {target.RoundKey} changed state before it could be re-run.",
@@ -370,12 +371,6 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             nextSlot.ScheduledAtUtc, nextSlot.RoundKey, pending?.LastError);
     }
 
-    public async Task<long> GetPotAsync(CancellationToken cancellationToken = default)
-    {
-        var settings = await _settingsService.GetEffectiveAsync(cancellationToken);
-        return await _pot.GetBalanceAsync(settings.BasePot, cancellationToken);
-    }
-
     #region Tick
 
     private async Task<LotteryTickResult> TickCoreAsync(CancellationToken cancellationToken)
@@ -539,10 +534,10 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
 
         // Freeze the guess set first: the draw reads lottery_entries, never the live guesses again, so a resumed
         // attempt, a re-run after a void and the winner calculation all work on exactly the same set.
-        if (!round.EntriesFrozen && round.WinningNumber is null)
+        if (round.EntriesFrozenAt is null && round.WinningNumber is null)
         {
             await CopyEntriesAsync(roundKey, cancellationToken);
-            await _rounds.MarkEntriesFrozenAsync(roundKey);
+            await _rounds.MarkEntriesFrozenAsync(roundKey, now.UtcDateTime);
         }
 
         int winningNumber;
@@ -824,13 +819,13 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             // Flush first, mark completed last: a crash in between repeats the flush (harmless) instead of leaving old
             // guesses behind for the next round. Only the frozen guesses go: one made after the draw is for the next
             // round. A round drawn before the freeze was recorded flushes everything, as it always did.
-            if (round.EntriesFrozen)
+            if (round.EntriesFrozenAt is not null)
                 await _guesses.DeleteFrozenAsync(await _entries.GetByRoundKeyAsync(roundKey));
             else
                 await _guesses.DeleteAllAsync();
-            // Grants made after the scheduled draw are for the next round: a re-run of a round voided after it completed
-            // would otherwise wipe days of them.
-            await _extraGuesses.DeleteCreatedBeforeAsync(round.ScheduledAt);
+            // A grant could be used for this round until its guesses were frozen, which is later than the scheduled time
+            // when the draw ran late. Later grants are for the next round; a re-run keeps the first attempt's freeze.
+            await _extraGuesses.DeleteCreatedBeforeAsync(round.EntriesFrozenAt ?? round.ScheduledAt);
 
             var completed = await _rounds.TryMarkCompletedAsync(roundKey);
             if (completed is null)

@@ -35,7 +35,7 @@ are final over anything stored, while `PauseAutomation` is the admin's own switc
 | `DiscordBot:LotteryMemberRoleId` | `0` | role the announcement pings |
 | `DiscordBot:LotteryCustomEmojiId` | `0` | `kekDoggo` id; `0` means the template keeps the literal text |
 | `DiscordBot:LogChannel` | `0` | audit notices and alerts; `0` falls back to `DiscordBot:LotteryChannel` |
-| `WebBaseUrl` | falls back to `Jwt:Issuer` | **public** base URL for the `/lottery/history` and `/lottery/admin` links, no trailing slash; `appsettings.fc-server.json` ships a `localhost` placeholder |
+| `WebBaseUrl` | falls back to `Jwt:Issuer` | **public** base URL for the `/lottery/history` and `/lottery/admin` links, no trailing slash |
 | `Lottery:Automation:Enabled` | `false` | deploy kill switch — nothing is scheduled or posted |
 | `Lottery:Automation:DryRun` | `true` | post a `[DRY RUN]` message with mentions suppressed |
 | `Lottery:Automation:BasePot` | `1000000` | pot after a win / opening balance; **not** admin-editable |
@@ -45,10 +45,9 @@ are final over anything stored, while `PauseAutomation` is the admin's own switc
 through `[OptionsSection]` (`WebBaseUrlOptions.Resolve`). The three `DiscordBot` ids are `ulong` options without
 `[Required]`: a deployment that has not filled them in still boots, and the startup check reports them.
 
-The `localhost` values in `appsettings.json` (`https://localhost:8080`) and `appsettings.fc-server.json`
-(`https://localhost:5032`) are **placeholders**. The startup check only rejects an empty or non-absolute value, so a
-forgotten placeholder does not degrade the start — it just makes every announcement, void annotation and needs-admin
-alert link point at the operator's machine. Set `WebBaseUrl` to the public site URL before the dry-run week.
+The shipped settings files leave `WebBaseUrl` out, so links follow the deployment's `Jwt:Issuer`. Set it only when the
+public URL differs. The shipped `Jwt:Issuer` values are `localhost` placeholders and the startup check accepts any
+absolute URL, so a deployment that overrides neither links to the operator's machine.
 
 ## Operational settings and their defaults
 

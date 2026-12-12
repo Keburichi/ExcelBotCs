@@ -10,7 +10,7 @@ namespace ExcelBotCs.Tests.Services.Lottery;
 /// <summary>
 ///     Deployment configuration for the lottery (spec §7): the JSON file beats the class defaults, environment
 ///     variables beat the JSON file, and the new keys are registered through the same <c>LoadSettings</c> path the
-///     application uses. The environment is the real provider, so the casing rule from AGENTS.md
+///     application uses. The environment is the real provider, so the casing rule for nested keys
 ///     (<c>Section__Key</c>) is exercised rather than simulated.
 /// </summary>
 public class LotteryDeploymentConfigTests : IDisposable
@@ -111,6 +111,20 @@ public class LotteryDeploymentConfigTests : IDisposable
         var options = ReadOptions<WebBaseUrlOptions>(json, false);
 
         options.BaseUrl.ShouldBe(expected);
+    }
+
+    /// <summary>A WebBaseUrl in a shipped file would beat the issuer, so a deployment setting only Jwt:Issuer would link to it.</summary>
+    [Theory]
+    [InlineData("appsettings.json")]
+    [InlineData("appsettings.fc-server.json")]
+    public void WebBaseUrl_WithTheShippedSettings_FallsBackToTheDeployedIssuer(string fileName)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(AppContext.BaseDirectory, fileName))
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Issuer"] = "https://excel.example.com" })
+            .Build();
+
+        WebBaseUrlOptions.Resolve(configuration).ShouldBe("https://excel.example.com");
     }
 
     [Fact]

@@ -130,7 +130,7 @@ public class LotteryInteraction : InteractionModuleBase<SocketInteractionContext
     ///     The reminder's "Turn off reminders" button. It changes only the caller's opt-in, is idempotent, replies
     ///     ephemerally and never edits the post — so it also works for a member who has left the FC (spec §5.7).
     /// </summary>
-    [ComponentInteraction(LotteryReminderComponents.OptOutCustomId)]
+    [ComponentInteraction(LotteryReminderComponents.OptOutCustomId, true)]
     public async Task TurnOffReminders()
     {
         await _reminderService.SetPreferenceAsync(Context.User.Id, false);

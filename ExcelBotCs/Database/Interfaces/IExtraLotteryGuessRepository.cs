@@ -8,8 +8,8 @@ public interface IExtraLotteryGuessRepository : IBaseRepository<ExtraLotteryGues
     Task DeleteAllAsync();
 
     /// <summary>
-    ///     Removes the extra guesses granted before <paramref name="cutoffUtc" />. A completed round passes its scheduled
-    ///     time, so a grant made afterwards — for the next round — survives the cleanup.
+    ///     Removes the extra guesses granted before <paramref name="cutoffUtc" />. A completed round passes the time
+    ///     its guesses were frozen, so a grant made afterwards — for the next round — survives the cleanup.
     /// </summary>
     Task DeleteCreatedBeforeAsync(DateTime cutoffUtc);
 
