@@ -32,4 +32,28 @@ public class LotteryGuessRepository : BaseRepository<LotteryGuess>, ILotteryGues
     {
         await Collection.DeleteManyAsync(_ => true);
     }
+
+    public async Task DeleteFrozenAsync(IReadOnlyCollection<LotteryEntry> entries)
+    {
+        if (entries.Count == 0) return;
+
+        var filter = Filter.Or(entries.Select(entry =>
+            Filter.Eq(g => g.DiscordId, entry.DiscordId) &
+            Filter.Eq(g => g.Number, entry.Number) &
+            Filter.Eq(g => g.DateCreated, entry.DateCreated)));
+        await Collection.DeleteManyAsync(filter);
+    }
+
+    public async Task<List<LotteryGuess>> GetByNumberAsync(int number)
+    {
+        return await Collection.Find(g => g.Number == number)
+            .SortBy(g => g.DateCreated)
+            .ThenBy(g => g.Id)
+            .ToListAsync();
+    }
+
+    public Task<Dictionary<ulong, int>> CountByDiscordIdAsync()
+    {
+        return CountByAsync(g => g.DiscordId);
+    }
 }

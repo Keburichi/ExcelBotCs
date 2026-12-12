@@ -374,3 +374,8 @@ FodyWeavers.xsd
 .env
 *.pem
 appsettings.Local.json
+
+# Local tool and agent working folders
+.scratch/
+.kaizen/
+.playwright-mcp/

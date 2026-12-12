@@ -46,7 +46,18 @@ public class MemberRepository : BaseRepository<Member>, IMemberRepository
         return document != null ? DeserializeMember(document) : null;
     }
 
-    private IAggregateFluent<BsonDocument> BuildAggregationPipeline()
+    public async Task<List<Member>> GetByDiscordIds(IEnumerable<string> discordIds)
+    {
+        var ids = discordIds.Distinct().ToList();
+        if (ids.Count == 0) return [];
+
+        // The $match runs before the role/fight lookups, so only the requested members are joined.
+        var documents = await BuildAggregationPipeline(Builders<BsonDocument>.Filter.In("DiscordId", ids))
+            .ToListAsync();
+        return documents.Select(DeserializeMember).ToList();
+    }
+
+    private IAggregateFluent<BsonDocument> BuildAggregationPipeline(FilterDefinition<BsonDocument>? match = null)
     {
         // Convert RoleIds (strings) to ObjectIds for lookup
         var addRoleObjectIdsStage = new BsonDocument("$addFields", new BsonDocument(
@@ -96,7 +107,11 @@ public class MemberRepository : BaseRepository<Member>, IMemberRepository
         });
 
         // Return as BsonDocument to preserve fields that have [BsonIgnore] attributes
-        return Collection.Aggregate()
+        var source = match is null
+            ? Collection.Aggregate().As<BsonDocument>()
+            : Collection.Aggregate().As<BsonDocument>().Match(match);
+
+        return source
             .AppendStage<BsonDocument>(addRoleObjectIdsStage)
             .AppendStage<BsonDocument>(lookupRolesStage)
             .AppendStage<BsonDocument>(addExperienceObjectIdsStage)

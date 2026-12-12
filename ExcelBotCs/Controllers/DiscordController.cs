@@ -1,4 +1,5 @@
 ﻿using AspNet.Security.OAuth.Discord;
+using ExcelBotCs.Authorization;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Models.Database;
 using ExcelBotCs.Services;
@@ -20,15 +21,17 @@ public class DiscordController : ControllerBase
     private readonly RsaKeyService _rsaKeyService;
     private readonly ImportService _importService;
     private readonly IOptions<DiscordBotOptions> _discordBotOptions;
+    private readonly ILogger<DiscordController> _logger;
 
     public DiscordController(IMemberService memberService, IOptions<JwtOptions> jwtOptions, RsaKeyService rsaKeyService,
-        ImportService importService, IOptions<DiscordBotOptions> discbordBotOptions)
+        ImportService importService, IOptions<DiscordBotOptions> discbordBotOptions, ILogger<DiscordController> logger)
     {
         _memberService = memberService;
         _jwtOptions = jwtOptions.Value;
         _rsaKeyService = rsaKeyService;
         _importService = importService;
         _discordBotOptions = discbordBotOptions;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -54,7 +57,8 @@ public class DiscordController : ControllerBase
 
         if (!result.Succeeded)
         {
-            return Results.Unauthorized();
+            _logger.LogWarning("Discord sign-in finished without an authentication cookie; redirecting to the login page");
+            return Results.Redirect(LoginErrors.LoginUrl(LoginErrors.SessionMissing));
         }
 
         var claims = result.Principal.Claims.ToList();
@@ -90,6 +94,27 @@ public class DiscordController : ControllerBase
         // only import the member if there are no roles assigned yet
         if (member is null || member.Roles.Count == 0)
             await _importService.ImportMembers(_discordBotOptions.Value.GuildId);
+
+        // Every API call is gated on membership, so a signed-in user without a member/admin role would otherwise
+        // land on a page that answers 401 and bounce back to the login screen with no explanation.
+        member = await _memberService.GetByDiscordId(discordId);
+        if (member?.IsMember != true)
+        {
+            var guildId = _discordBotOptions.Value.GuildId;
+            if (!_importService.IsGuildAvailable(guildId))
+            {
+                _logger.LogWarning(
+                    "Member {DiscordName} ({DiscordId}) has no member role and Discord guild {GuildId} is not available, " +
+                    "so roles could not be imported. Is the Discord bot enabled, connected and on that guild?",
+                    discordName, discordId, guildId);
+                return Results.Redirect(LoginErrors.LoginUrl(LoginErrors.GuildUnavailable));
+            }
+
+            _logger.LogWarning(
+                "Member {DiscordName} ({DiscordId}) signed in but holds no member or admin role in guild {GuildId}",
+                discordName, discordId, guildId);
+            return Results.Redirect(LoginErrors.LoginUrl(LoginErrors.NotAMember));
+        }
 
         // Redirect to SPA home where the cookie will authorize API calls
         return Results.Redirect("/");

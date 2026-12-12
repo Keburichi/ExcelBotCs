@@ -17,4 +17,12 @@ public class LotteryResultRepository : BaseRepository<LotteryResult>, ILotteryRe
     {
         return "lottery_results";
     }
+
+    public async Task<List<LotteryResult>> GetOldestFirstAsync()
+    {
+        return await Collection.Find(FilterDefinition<LotteryResult>.Empty)
+            .SortBy(r => r.DateCreated)
+            .ThenBy(r => r.Id)
+            .ToListAsync();
+    }
 }

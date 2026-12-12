@@ -27,4 +27,14 @@ public class ExtraLotteryGuessRepository : BaseRepository<ExtraLotteryGuess>, IE
     {
         await Collection.DeleteManyAsync(_ => true);
     }
+
+    public async Task DeleteCreatedBeforeAsync(DateTime cutoffUtc)
+    {
+        await Collection.DeleteManyAsync(guess => guess.DateCreated < cutoffUtc);
+    }
+
+    public Task<Dictionary<ulong, int>> CountByDiscordIdAsync()
+    {
+        return CountByAsync(g => g.DiscordId);
+    }
 }

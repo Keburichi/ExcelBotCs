@@ -38,7 +38,7 @@ function handleInputSubmit() {
   inputError.value = ''
   const num = Number.parseInt(inputValue.value, 10)
 
-  if (isNaN(num) || num < 1 || num > max.value) {
+  if (Number.isNaN(num) || num < 1 || num > max.value) {
     inputError.value = `Enter a number between 1 and ${max.value}`
     return
   }
@@ -49,7 +49,8 @@ function handleInputSubmit() {
       return
     }
     emit('change', props.selectedNumber, num)
-  } else {
+  }
+  else {
     if (isMyGuess(num)) {
       inputError.value = 'You already have this number'
       return
@@ -77,15 +78,19 @@ function handleCellClick(num: number) {
 }
 
 function getCellState(num: number): 'mine' | 'mine-selected' | 'taken' | 'available' {
-  if (num === props.selectedNumber) return 'mine-selected'
-  if (isMyGuess(num)) return 'mine'
-  if (takenSet.value.has(num)) return 'taken'
+  if (num === props.selectedNumber)
+    return 'mine-selected'
+  if (isMyGuess(num))
+    return 'mine'
+  if (takenSet.value.has(num))
+    return 'taken'
   return 'available'
 }
 
 function getCellTooltip(num: number): string | undefined {
   const owners = guessOwners.value.get(num)
-  if (owners && owners.length > 0) return owners.join(', ')
+  if (owners && owners.length > 0)
+    return owners.join(', ')
   return undefined
 }
 
@@ -119,12 +124,16 @@ const inputPlaceholder = computed(() => {
           {{ selectedNumber !== null ? 'Reassign' : 'Guess' }}
         </button>
       </div>
-      <p v-if="inputError" class="input-error">{{ inputError }}</p>
+      <p v-if="inputError" class="input-error">
+        {{ inputError }}
+      </p>
     </div>
 
     <p v-if="selectedNumber !== null" class="reassign-hint">
       Reassigning #{{ selectedNumber }}. Pick a new number above or on the grid.
-      <button type="button" class="cancel-link" @click="$emit('select', selectedNumber!)">Cancel</button>
+      <button type="button" class="cancel-link" @click="$emit('select', selectedNumber!)">
+        Cancel
+      </button>
     </p>
 
     <div class="map">
