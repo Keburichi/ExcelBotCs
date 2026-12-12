@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -53,7 +54,7 @@ public class LotteryLastFiveAcceptanceTests : MongoDbTest
         var announcement = new LotteryAnnouncement(
             new LotteryRound
             {
-                RoundKey = "2026-11-10",
+                RoundKey = Key("2026-11-10"),
                 ScheduledAt = new DateTime(2026, 11, 10, 19, 0, 0, DateTimeKind.Utc),
                 Status = LotteryRoundStatus.Drawn,
                 WinningNumber = 7,

@@ -1,5 +1,6 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Modules.Lottery;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Utils;
 
@@ -95,7 +96,7 @@ public static class LotteryHistoryFixture
     {
         return new LotteryWinner
         {
-            RoundKey = row.RoundKey,
+            RoundKey = Key(row.RoundKey),
             DiscordId = null,
             DisplayName = row.DisplayName,
             Guess = row.Guess,

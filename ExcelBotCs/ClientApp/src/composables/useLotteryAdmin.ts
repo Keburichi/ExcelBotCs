@@ -9,6 +9,7 @@ import type {
   LotteryPrizePool,
   LotterySettings,
   LotterySettingsSaveRequest,
+  PotCorrectionRequest,
 } from '@/features/lottery/lottery.admin.types'
 import { computed, ref } from 'vue'
 import { LotteryAdminApi } from '@/features/lottery/lottery.api'
@@ -216,16 +217,14 @@ async function setPause(paused: boolean): Promise<boolean> {
 
 // --- Pot, ledger, prizes and payouts ----------------------------------------------------------------------------
 
-async function correctPot(amount: number, direction: 'increase' | 'decrease', reason: string): Promise<boolean> {
+async function correctPot(correction: Omit<PotCorrectionRequest, 'IdempotencyKey'>): Promise<boolean> {
   clearMessages()
   busy.value = true
   try {
     // The key is minted per submit so a double click cannot move the pot twice, while the retry of the same unedited
     // form still replays the stored entry.
     const result = await LotteryAdminApi.correctPot({
-      Amount: amount,
-      Reason: reason,
-      Direction: direction,
+      ...correction,
       IdempotencyKey: newIdempotencyKey(),
     })
 

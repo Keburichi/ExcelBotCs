@@ -272,3 +272,47 @@
     display: grid;
     place-items: center;
 }
+
+/* Settings panel: a .card that stacks a title, hints and form controls instead of the media/body/footer grid. */
+.card--panel {
+    display: block;
+    padding: 1.25rem;
+}
+
+.card--panel .card__header {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    padding: 0;
+}
+
+.card--panel .card__title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.card--panel > .card__title {
+    margin-bottom: 0.75rem;
+}
+
+.card__note {
+    margin-left: 0.375rem;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 768px) {
+    .card--panel {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .card--panel {
+        padding: 0.875rem;
+    }
+}

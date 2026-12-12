@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.TestFramework.Database;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Database;
 
@@ -30,13 +31,13 @@ public class LotteryAwardRepositoryTests : MongoDbTest
 
         await _repository.CreateAsync(new LotteryAward
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             DiscordId = discordId,
             Reason = "event participation",
             AwardedByDiscordId = awardedBy
         });
 
-        var awards = await _repository.GetByRoundKeyAsync("2026-07-21");
+        var awards = await _repository.GetByRoundKeyAsync(Key("2026-07-21"));
 
         awards.Count.ShouldBe(1);
         awards[0].DiscordId.ShouldBe(discordId);
@@ -50,14 +51,14 @@ public class LotteryAwardRepositoryTests : MongoDbTest
         var discordId = ulong.Parse(GenerateRandomDiscordId());
         await _repository.CreateAsync(new LotteryAward
         {
-            RoundKey = "2026-07-21", DiscordId = discordId, Reason = "event"
+            RoundKey = Key("2026-07-21"), DiscordId = discordId, Reason = "event"
         });
         await _repository.CreateAsync(new LotteryAward
         {
-            RoundKey = "2026-07-28", DiscordId = discordId, Reason = "riddle"
+            RoundKey = Key("2026-07-28"), DiscordId = discordId, Reason = "riddle"
         });
 
-        var awards = await _repository.GetByRoundKeyAsync("2026-07-21");
+        var awards = await _repository.GetByRoundKeyAsync(Key("2026-07-21"));
 
         awards.Count.ShouldBe(1);
         awards[0].Reason.ShouldBe("event");
@@ -70,18 +71,18 @@ public class LotteryAwardRepositoryTests : MongoDbTest
         var otherDiscordId = ulong.Parse(GenerateRandomDiscordId());
         await _repository.CreateAsync(new LotteryAward
         {
-            RoundKey = "2026-07-21", DiscordId = discordId, Reason = "event"
+            RoundKey = Key("2026-07-21"), DiscordId = discordId, Reason = "event"
         });
         await _repository.CreateAsync(new LotteryAward
         {
-            RoundKey = "2026-07-21", DiscordId = discordId, Reason = "riddle"
+            RoundKey = Key("2026-07-21"), DiscordId = discordId, Reason = "riddle"
         });
         await _repository.CreateAsync(new LotteryAward
         {
-            RoundKey = "2026-07-21", DiscordId = otherDiscordId, Reason = "event"
+            RoundKey = Key("2026-07-21"), DiscordId = otherDiscordId, Reason = "event"
         });
 
-        var awards = await _repository.GetByRoundKeyAndDiscordIdAsync("2026-07-21", discordId);
+        var awards = await _repository.GetByRoundKeyAndDiscordIdAsync(Key("2026-07-21"), discordId);
 
         awards.Count.ShouldBe(2);
         awards.Select(a => a.Reason).ShouldBe(new[] { "event", "riddle" }, ignoreOrder: true);
@@ -91,8 +92,8 @@ public class LotteryAwardRepositoryTests : MongoDbTest
     public async Task GetByDiscordIdAsync_ReturnsAwardsAcrossRounds()
     {
         var discordId = ulong.Parse(GenerateRandomDiscordId());
-        await _repository.CreateAsync(new LotteryAward { RoundKey = "2026-07-21", DiscordId = discordId, Reason = "a" });
-        await _repository.CreateAsync(new LotteryAward { RoundKey = "2026-07-28", DiscordId = discordId, Reason = "b" });
+        await _repository.CreateAsync(new LotteryAward { RoundKey = Key("2026-07-21"), DiscordId = discordId, Reason = "a" });
+        await _repository.CreateAsync(new LotteryAward { RoundKey = Key("2026-07-28"), DiscordId = discordId, Reason = "b" });
 
         var awards = await _repository.GetByDiscordIdAsync(discordId);
 

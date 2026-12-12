@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.TestFramework.Database;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Database;
 
@@ -114,7 +115,7 @@ public class LotterySettingsRepositoryTests : MongoDbTest
         await _settings.EnsureIndexesAsync();
 
         // The dry-run tick created the singleton before any admin save; it has no Version yet.
-        await _settings.SetLastDryRunRoundKeyAsync("2026-03-10");
+        await _settings.SetLastDryRunRoundKeyAsync(Key("2026-03-10"));
 
         (await _settings.TrySaveAsync(Document("Tuesday", 1), 0)).ShouldBeTrue();
 
@@ -126,7 +127,7 @@ public class LotterySettingsRepositoryTests : MongoDbTest
         var stored = await _settings.GetSingletonAsync();
         stored!.Values.RunDay.ShouldBe("Wednesday");
         stored.Version.ShouldBe(2);
-        stored.LastDryRunRoundKey.ShouldBe("2026-03-10");
+        stored.LastDryRunRoundKey.ShouldBe(Key("2026-03-10"));
         (await _settings.GetAsync()).Count.ShouldBe(1);
     }
 

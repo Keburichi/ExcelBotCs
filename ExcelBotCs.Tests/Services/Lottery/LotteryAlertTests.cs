@@ -1,4 +1,5 @@
 using ExcelBotCs.Models.Config;
+using ExcelBotCs.Extensions;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Discord.Interfaces;
 using ExcelBotCs.Services.Lottery;
@@ -7,6 +8,7 @@ using ExcelBotCs.Services.Lottery.Records;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -55,7 +57,7 @@ public class LotteryAlertTests
 
         await BuildService(900_000_001UL).PublishAsync(new LotteryAlert(
             "The announcement failed and the round needs an admin",
-            "2026-11-10",
+            Key("2026-11-10"),
             LotteryFailedStep.Announcement,
             "Discord is down",
             5,
@@ -66,7 +68,7 @@ public class LotteryAlertTests
         posted.ShouldContain("announcement");
         posted.ShouldContain("Discord is down");
         posted.ShouldContain("5");
-        posted.ShouldContain("20:30");
+        posted.ShouldContain(new DateTime(2026, 11, 10, 20, 30, 0, DateTimeKind.Utc).ToLongDiscordDateShortTime());
         posted.ShouldContain("https://lottery.test/lottery/admin");
         posted.ShouldContain("needs an admin");
         pinged.ShouldBe(900_000_001UL);
@@ -81,7 +83,7 @@ public class LotteryAlertTests
             .Returns(Task.CompletedTask);
 
         await BuildService(900_000_001UL).PublishAsync(new LotteryAlert(
-            "A retry is scheduled", "2026-11-10", LotteryFailedStep.Announcement, "Discord is down", 2,
+            "A retry is scheduled", Key("2026-11-10"), LotteryFailedStep.Announcement, "Discord is down", 2,
             new DateTime(2026, 11, 10, 19, 5, 0, DateTimeKind.Utc), NeedsAdmin: false));
 
         pinged.ShouldBeNull();
@@ -95,7 +97,7 @@ public class LotteryAlertTests
             .Callback<string, ulong?>((_, roleId) => pinged = roleId)
             .Returns(Task.CompletedTask);
 
-        await BuildService().PublishAsync(new LotteryAlert("No admin role", "2026-11-10"));
+        await BuildService().PublishAsync(new LotteryAlert("No admin role", Key("2026-11-10")));
 
         pinged.ShouldBeNull();
     }
@@ -107,7 +109,7 @@ public class LotteryAlertTests
             .ThrowsAsync(new InvalidOperationException("Discord is unreachable"));
 
         await Should.NotThrowAsync(() =>
-            BuildService(900_000_001UL).PublishAsync(new LotteryAlert("Failure", "2026-11-10")));
+            BuildService(900_000_001UL).PublishAsync(new LotteryAlert("Failure", Key("2026-11-10"))));
 
         _logger.Verify(x => x.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(),
             It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
@@ -121,7 +123,7 @@ public class LotteryAlertTests
             .Callback<string, ulong?>((message, _) => posted = message)
             .Returns(Task.CompletedTask);
 
-        await BuildService(900_000_001UL).PublishAsync(new LotteryAlert("The draw failed", "2026-11-10",
+        await BuildService(900_000_001UL).PublishAsync(new LotteryAlert("The draw failed", Key("2026-11-10"),
             LotteryFailedStep.Draw, "Mongo is down", 5));
 
         posted.ShouldNotBeNull();

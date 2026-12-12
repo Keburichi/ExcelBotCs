@@ -471,6 +471,36 @@ input:focus, select:focus, textarea:focus, .btn:focus {
     box-shadow: 0 0 0 3px var(--ring);
 }
 
+/* Form field: label above its control, with an optional error below. */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.field label {
+    color: var(--fg);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.field input, .field select {
+    font-size: 0.9rem;
+}
+
+.field__error {
+    display: block;
+    color: var(--msg-error-fg);
+    font-size: 0.75rem;
+}
+
+.hint {
+    margin: 0.5rem 0 0.75rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
 label input {
     padding: 0.5rem 0.65rem;
     font-size: 1rem;
@@ -606,6 +636,19 @@ th {
 
 .switch input:checked + .slider:before {
     transform: translateX(20px);
+}
+
+.switch input:focus-visible + .slider {
+    box-shadow: 0 0 0 3px var(--ring);
+}
+
+/* A switch with its text next to it */
+.switch-row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--fg);
+    font-size: 0.9rem;
 }
 
 /* Buttons variants */

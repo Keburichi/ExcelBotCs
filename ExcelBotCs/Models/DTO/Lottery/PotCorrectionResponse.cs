@@ -11,4 +11,4 @@ public sealed record PotCorrectionResponse(
     long RequestedAmount,
     long AppliedAmount,
     LotteryLedgerEntryDto? Entry,
-    IReadOnlyList<LotteryFieldError> Errors);
+    IReadOnlyList<LotteryFieldErrorDto> Errors);

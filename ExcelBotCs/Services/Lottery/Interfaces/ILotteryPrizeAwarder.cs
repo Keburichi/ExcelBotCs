@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Services.Lottery.Interfaces;
 
 /// <summary>
@@ -17,9 +19,9 @@ public interface ILotteryPrizeAwarder
     ///     resumed draw finishes what an interrupted one started. A round without a winner leaves the pool alone; a shared
     ///     win leaves it too and asks the admins to assign the items by hand.
     /// </summary>
-    Task AwardPoolToWinnerAsync(string roundKey, ulong? actorDiscordId, CancellationToken cancellationToken = default);
+    Task AwardPoolToWinnerAsync(LotteryRoundKey roundKey, ulong? actorDiscordId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns every item awarded in the round to the pool and removes it from the round's winner rows.</summary>
     /// <returns>How many items went back to the pool.</returns>
-    Task<long> ReturnRoundPrizesAsync(string roundKey, CancellationToken cancellationToken = default);
+    Task<long> ReturnRoundPrizesAsync(LotteryRoundKey roundKey, CancellationToken cancellationToken = default);
 }

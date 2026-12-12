@@ -1,6 +1,6 @@
 using ExcelBotCs.Database.Interfaces;
-using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery.Interfaces;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery;
 
@@ -27,18 +27,12 @@ public class LotteryScheduleProvider : ILotteryScheduleProvider
     public async Task<LotteryScheduleSlot> GetNextSlotAsync(CancellationToken cancellationToken = default)
     {
         var schedule = await GetScheduleAsync(cancellationToken);
-        return schedule.NextSlotAfter(_time.GetUtcNow());
+        return await _rounds.ResolveNextSlotAsync(schedule, _time.GetUtcNow());
     }
 
-    public async Task<string> GetCurrentRoundKeyAsync(CancellationToken cancellationToken = default)
+    public async Task<LotteryRoundKey> GetCurrentRoundKeyAsync(CancellationToken cancellationToken = default)
     {
         var schedule = await GetScheduleAsync(cancellationToken);
-        var now = _time.GetUtcNow();
-        var dueSlot = schedule.MostRecentDueSlot(now);
-
-        var dueRound = await _rounds.GetByRoundKeyAsync(dueSlot.RoundKey);
-        if (dueRound is null || dueRound.Status == LotteryRoundStatus.Scheduled) return dueSlot.RoundKey;
-
-        return schedule.NextSlotAfter(now).RoundKey;
+        return (await _rounds.ResolveUpcomingSlotAsync(schedule, _time.GetUtcNow())).RoundKey;
     }
 }

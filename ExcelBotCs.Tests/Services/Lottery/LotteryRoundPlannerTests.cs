@@ -1,6 +1,7 @@
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Utilities;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -31,7 +32,7 @@ public class LotteryRoundPlannerTests
     {
         return new LotteryRound
         {
-            RoundKey = roundKey,
+            RoundKey = Key(roundKey),
             Status = status,
             ScheduledAt = scheduledAt ?? Utc(roundKey + "T19:00:00").UtcDateTime,
             NextRetryAt = nextRetryAt,
@@ -74,7 +75,7 @@ public class LotteryRoundPlannerTests
 
         plan.Action.ShouldBe(LotteryTickAction.Run);
         plan.Slot.ShouldNotBeNull();
-        plan.Slot!.RoundKey.ShouldBe("2026-11-10");
+        plan.Slot!.RoundKey.ShouldBe(Key("2026-11-10"));
         plan.Slot.ScheduledAtUtc.ShouldBe(Utc("2026-11-10T19:00:00").UtcDateTime);
         plan.SlotsToSkip.ShouldBeEmpty();
     }
@@ -109,9 +110,9 @@ public class LotteryRoundPlannerTests
         var plan = Plan(now, State(latest: latest));
 
         plan.Action.ShouldBe(LotteryTickAction.Run);
-        plan.Slot!.RoundKey.ShouldBe("2026-11-03");
+        plan.Slot!.RoundKey.ShouldBe(Key("2026-11-03"));
         // The two dates between the latest round and the due slot are recorded as skipped, oldest first.
-        plan.SlotsToSkip.Select(slot => slot.RoundKey).ShouldBe(["2026-10-20", "2026-10-27"]);
+        plan.SlotsToSkip.Select(slot => slot.RoundKey).ShouldBe([Key("2026-10-20"), Key("2026-10-27")]);
     }
 
     [Fact]
@@ -132,7 +133,7 @@ public class LotteryRoundPlannerTests
         var plan = Plan(now, State());
 
         plan.Action.ShouldBe(LotteryTickAction.Run);
-        plan.Slot!.RoundKey.ShouldBe("2026-11-10");
+        plan.Slot!.RoundKey.ShouldBe(Key("2026-11-10"));
     }
 
     [Fact]
@@ -146,7 +147,7 @@ public class LotteryRoundPlannerTests
 
         plan.Action.ShouldBe(LotteryTickAction.Run);
         plan.Round.ShouldBe(rescheduled);
-        plan.Slot!.RoundKey.ShouldBe("2026-11-03");
+        plan.Slot!.RoundKey.ShouldBe(Key("2026-11-03"));
         plan.Slot.ScheduledAtUtc.ShouldBe(Utc("2026-11-05T18:00:00").UtcDateTime);
     }
 
@@ -254,7 +255,7 @@ public class LotteryRoundPlannerTests
         var now = Utc("2026-11-10T19:30:00");
 
         var plan = LotteryRoundPlanner.Plan(Schedule, now,
-            new LotteryTickState(null, null, null, latest, LastDryRunRoundKey: "2026-11-10"), true, false, false);
+            new LotteryTickState(null, null, null, latest, LastDryRunRoundKey: Key("2026-11-10")), true, false, false);
 
         plan.Action.ShouldBe(LotteryTickAction.Nothing);
         plan.Slot.ShouldBeNull();
@@ -267,11 +268,11 @@ public class LotteryRoundPlannerTests
         var now = Utc("2026-11-17T19:30:00");
 
         var plan = LotteryRoundPlanner.Plan(Schedule, now,
-            new LotteryTickState(null, null, null, latest, LastDryRunRoundKey: "2026-11-10"), true, false, false);
+            new LotteryTickState(null, null, null, latest, LastDryRunRoundKey: Key("2026-11-10")), true, false, false);
 
         plan.Action.ShouldBe(LotteryTickAction.Run);
         plan.Slot.ShouldNotBeNull();
-        plan.Slot!.RoundKey.ShouldBe("2026-11-17");
+        plan.Slot!.RoundKey.ShouldBe(Key("2026-11-17"));
     }
 
     [Fact]

@@ -13,6 +13,7 @@ using ExcelBotCs.Tests.Utils;
 using ExcelBotCs.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Controllers;
 
@@ -145,7 +146,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
     public sealed record LedgerEntry(
         string Id,
         string? RoundKey,
-        string Type,
+        string Type, string? CustomType,
         long Amount,
         string Reason,
         string? ActorDiscordId,
@@ -286,7 +287,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         await SeedOptInAsync(1111);
         await SeedOptInAsync(2222);
         await Factory.Services.GetRequiredService<ILotteryRoundRepository>().ImportCompletedRoundAsync(
-            "2026-07-28", new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc), 94);
+            Key("2026-07-28"), new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc), 94);
 
         var status = await GetStatusAsync();
 
@@ -311,9 +312,9 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         await AuthenticateAsAdmin();
 
         await Factory.Services.GetRequiredService<ILotteryRoundRepository>()
-            .EnsureScheduledAsync("2026-07-28", new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc));
+            .EnsureScheduledAsync(Key("2026-07-28"), new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc));
         await Factory.Services.GetRequiredService<ILotteryRoundRepository>().RegisterFailureAsync(
-            "2026-07-28", LotteryFailedStep.Announcement, LotteryRoundStatus.Drawn, 3,
+            Key("2026-07-28"), LotteryFailedStep.Announcement, LotteryRoundStatus.Drawn, 3,
             "Discord is unreachable", new DateTime(2026, 7, 28, 19, 0, 0, DateTimeKind.Utc), null);
 
         var settings = await Factory.Services.GetRequiredService<ILotterySettingsService>()
@@ -581,6 +582,42 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         (await GetStatusAsync()).Pot.ShouldBe(7_000_000);
         var page = await GetLedgerAsync();
         page.Items[0].Id.ShouldBe(entry.Id);
+    }
+
+    [Theory]
+    [InlineData("riddle", null)]
+    [InlineData("donation", null)]
+    [InlineData("custom", "Treasure map night")]
+    public async Task Pot_RecordsTheChosenType(string type, string? customType)
+    {
+        await AuthenticateAsAdmin();
+        await SeedPotAsync(5_000_000);
+
+        var response = await Client.PostAsJsonAsync(PotUrl,
+            new PotCorrectionRequest(1_000_000, "Top-up", "increase", null, type, customType));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var entry = (await GetLedgerAsync()).Items[0];
+        entry.Type.ShouldBe(type);
+        entry.CustomType.ShouldBe(customType);
+        entry.BalanceAfter.ShouldBe(6_000_000);
+    }
+
+    [Theory]
+    [InlineData("payout", "increase", null, "Type")]
+    [InlineData("donation", "decrease", null, "Direction")]
+    [InlineData("custom", "increase", " ", "CustomType")]
+    public async Task Pot_RejectsATypeThatDoesNotFit(string type, string direction, string? customType, string field)
+    {
+        await AuthenticateAsAdmin();
+        await SeedPotAsync(5_000_000);
+
+        var response = await Client.PostAsJsonAsync(PotUrl,
+            new PotCorrectionRequest(1_000_000, "Top-up", direction, null, type, customType));
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ReadAsync<PotResponse>(response)).Errors.ShouldHaveSingleItem().Field.ShouldBe(field);
+        (await GetStatusAsync()).Pot.ShouldBe(5_000_000);
     }
 
     [Fact]
@@ -1312,7 +1349,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         (await Factory.Services.GetRequiredService<ILotteryEntryRepository>().GetAsync()).ShouldBeEmpty();
         (await Factory.Services.GetRequiredService<ILotteryWinnerRepository>().GetAsync()).ShouldBeEmpty();
         var ledger = await Factory.Services.GetRequiredService<ILotteryPotLedgerService>()
-            .GetByRoundKeyAsync("anything");
+            .GetByRoundKeyAsync(Key("2026-11-10"));
         ledger.ShouldBeEmpty();
         (await GetStatusAsync()).Pot.ShouldBe(4_000_000);
         (await Factory.Services.GetRequiredService<ILotteryGuessRepository>().GetAsync()).ShouldHaveSingleItem();
@@ -1351,7 +1388,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
 
         var rounds = await Factory.Services.GetRequiredService<ILotteryRoundRepository>().GetLatestAsync(10);
         var round = rounds.ShouldHaveSingleItem();
-        round.RoundKey.ShouldBe(body.RoundKey);
+        round.RoundKey.ShouldBe(Key(body.RoundKey));
         round.Status.ShouldBe(LotteryRoundStatus.Completed);
 
         var again = await Client.PostAsJsonAsync(RunUrl, new ManualActionRequest(null, null));
@@ -1369,8 +1406,8 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
     {
         await AuthenticateAsAdmin();
         var rounds = Factory.Services.GetRequiredService<ILotteryRoundRepository>();
-        await rounds.EnsureScheduledAsync("2026-07-28", new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc));
-        await rounds.RegisterFailureAsync("2026-07-28", LotteryFailedStep.Announcement, LotteryRoundStatus.Drawn,
+        await rounds.EnsureScheduledAsync(Key("2026-07-28"), new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc));
+        await rounds.RegisterFailureAsync(Key("2026-07-28"), LotteryFailedStep.Announcement, LotteryRoundStatus.Drawn,
             3, "Discord is unreachable", new DateTime(2026, 7, 28, 19, 0, 0, DateTimeKind.Utc), null);
 
         var response = await Client.PostAsJsonAsync(RunUrl, new ManualActionRequest(null, null));
@@ -1405,7 +1442,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         // Nobody guessed, so the manual round grew the pot by the weekly increment.
         (await GetStatusAsync()).Pot.ShouldBe(4_000_000);
         (await Factory.Services.GetRequiredService<ILotteryRoundRepository>()
-            .GetByRoundKeyAsync(body.RoundKey!))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+            .GetByRoundKeyAsync(Key(body.RoundKey)!))!.Status.ShouldBe(LotteryRoundStatus.Completed);
 
         // The seeded history survives untouched: a rollback is a flag, never a data migration.
         var seeded = (await Factory.Services.GetRequiredService<ILotteryWinnerRepository>().GetAsync())
@@ -1430,7 +1467,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         body.Pot.ShouldBe(3_000_000);
 
         var round = (await Factory.Services.GetRequiredService<ILotteryRoundRepository>()
-            .GetByRoundKeyAsync(body.RoundKey!)).ShouldNotBeNull();
+            .GetByRoundKeyAsync(Key(body.RoundKey)!)).ShouldNotBeNull();
         round.Status.ShouldBe(LotteryRoundStatus.Skipped);
     }
 
@@ -1439,8 +1476,8 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
     {
         await AuthenticateAsAdmin();
         await Factory.Services.GetRequiredService<ILotteryRoundRepository>().ImportCompletedRoundAsync(
-            "2026-07-28", new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc), 94);
-        await Factory.Services.GetRequiredService<ILotteryPotLedgerService>().AppendAsync("2026-07-28",
+            Key("2026-07-28"), new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc), 94);
+        await Factory.Services.GetRequiredService<ILotteryPotLedgerService>().AppendAsync(Key("2026-07-28"),
             LotteryPotLedgerType.WeeklyIncrement, 1_000_000, 2_000_000, "weekly increment", null,
             "2026-07-28:weekly_increment");
 
@@ -1453,11 +1490,11 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         body.RoundKey.ShouldBe("2026-07-28");
 
         var round = (await Factory.Services.GetRequiredService<ILotteryRoundRepository>()
-            .GetByRoundKeyAsync("2026-07-28")).ShouldNotBeNull();
+            .GetByRoundKeyAsync(Key("2026-07-28"))).ShouldNotBeNull();
         round.Status.ShouldBe(LotteryRoundStatus.Voided);
 
         var entries = await Factory.Services.GetRequiredService<ILotteryPotLedgerService>()
-            .GetByRoundKeyAsync("2026-07-28");
+            .GetByRoundKeyAsync(Key("2026-07-28"));
         entries.Any(entry => entry.Type == LotteryPotLedgerType.Correction && entry.Amount == -1_000_000)
             .ShouldBeTrue();
     }
@@ -1497,8 +1534,8 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         body.RoundKey.ShouldBe("2026-12-04");
 
         var rounds = Factory.Services.GetRequiredService<ILotteryRoundRepository>();
-        (await rounds.GetByRoundKeyAsync("2026-07-28")).ShouldBeNull();
-        (await rounds.GetByRoundKeyAsync("2026-12-04")).ShouldNotBeNull();
+        (await rounds.GetByRoundKeyAsync(Key("2026-07-28"))).ShouldBeNull();
+        (await rounds.GetByRoundKeyAsync(Key("2026-12-04"))).ShouldNotBeNull();
 
         // Guesses stay with the round and the pot is untouched until the run.
         (await guesses.GetAsync()).ShouldHaveSingleItem();
@@ -1511,7 +1548,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
     {
         await AuthenticateAsAdmin();
         var rounds = Factory.Services.GetRequiredService<ILotteryRoundRepository>();
-        await rounds.ImportCompletedRoundAsync("2026-12-04",
+        await rounds.ImportCompletedRoundAsync(Key("2026-12-04"),
             new DateTime(2026, 12, 4, 19, 0, 0, DateTimeKind.Utc), 17);
 
         var response = await Client.PostAsJsonAsync(RescheduleUrl,
@@ -1523,8 +1560,8 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         body.Disposition.ShouldBe(LotteryRunDisposition.RescheduleConflict);
 
         // Neither round moved: the source still exists on its original date.
-        (await rounds.GetByRoundKeyAsync("2026-07-28")).ShouldNotBeNull();
-        (await rounds.GetByRoundKeyAsync("2026-12-04"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+        (await rounds.GetByRoundKeyAsync(Key("2026-07-28"))).ShouldNotBeNull();
+        (await rounds.GetByRoundKeyAsync(Key("2026-12-04")))!.Status.ShouldBe(LotteryRoundStatus.Completed);
     }
 
     [Fact]
@@ -1703,7 +1740,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
         {
             Name = name,
             Status = status,
-            AwardedRoundKey = roundKey,
+            AwardedRoundKey = roundKey is null ? null : Key(roundKey),
             AwardedToDiscordId = awardedTo,
             AwardedToName = awardedToName,
             AddedAt = DateTime.UtcNow
@@ -1719,7 +1756,7 @@ public class LotteryAdminIntegrationTests : IntegrationTestBase
     {
         var winner = new LotteryWinner
         {
-            RoundKey = roundKey,
+            RoundKey = Key(roundKey),
             DiscordId = discordId,
             DisplayName = displayName,
             Guess = guess,

@@ -83,7 +83,7 @@ async function award() {
 </script>
 
 <template>
-  <section class="card" aria-label="Award guesses">
+  <section class="card card--panel" aria-label="Award guesses">
     <h2 class="card__title">
       Award guesses
     </h2>
@@ -150,52 +150,12 @@ async function award() {
 </template>
 
 <style scoped>
-/* The global glass .card supplies the surface; this only sets the panel layout. */
-.card {
-  display: block;
-  padding: 1.25rem;
+.card--panel {
   max-width: 40rem;
-}
-
-.card__title {
-  margin: 0 0 0.5rem 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.hint {
-  margin: 0 0 1rem 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
 }
 
 .field {
   margin-bottom: 0.875rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.375rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.field input {
-  width: 100%;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 0.85rem;
-}
-
-.field input:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .autocomplete {
@@ -289,18 +249,13 @@ async function award() {
 
 /* Tablet: the card uses the full width once the sidebar is gone. */
 @media (max-width: 768px) {
-  .card {
+  .card--panel {
     max-width: none;
-    padding: 1rem;
   }
 }
 
 /* Phone: full-width action row. */
 @media (max-width: 480px) {
-  .card {
-    padding: 0.875rem;
-  }
-
   .actions {
     flex-direction: column;
     align-items: stretch;

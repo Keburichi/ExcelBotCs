@@ -1,5 +1,6 @@
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery;
 
@@ -31,17 +32,17 @@ public static class LotteryAnnouncementSamples
     /// <summary>The worked example's winner with the given bonus items (the preview uses the real pool).</summary>
     public static LotteryWinner SampleWinnerWith(params string[] bonusItems)
     {
-        return Winner("2026-11-10", 42, 7_001UL, "Aurora", 25_000_000, bonusItems);
+        return Winner(LotteryRoundKey.Parse("2026-11-10"), 42, 7_001UL, "Aurora", 25_000_000, bonusItems);
     }
 
     /// <summary>The five most recent winners of the worked example, newest first.</summary>
     public static IReadOnlyList<LotteryWinner> HistoricalWinners { get; } =
     [
-        Winner("2026-07-21", 56, null, "Siegward", 80_000_000, ["Chaotic Mount"]),
-        Winner("2026-06-17", 99, null, "Elara", 6_700_000, []),
-        Winner("2026-05-26", 94, null, "Elara", 1_100_000, []),
-        Winner("2026-05-12", 90, null, "Skor", 17_050_000, []),
-        Winner("2026-05-05", 24, null, "Oriel", 24_100_000, [])
+        Winner(LotteryRoundKey.Parse("2026-07-21"), 56, null, "Siegward", 80_000_000, ["Chaotic Mount"]),
+        Winner(LotteryRoundKey.Parse("2026-06-17"), 99, null, "Elara", 6_700_000, []),
+        Winner(LotteryRoundKey.Parse("2026-05-26"), 94, null, "Elara", 1_100_000, []),
+        Winner(LotteryRoundKey.Parse("2026-05-12"), 90, null, "Skor", 17_050_000, []),
+        Winner(LotteryRoundKey.Parse("2026-05-05"), 24, null, "Oriel", 24_100_000, [])
     ];
 
     /// <summary>A win preview request; the current pot is the reset pot unless the caller knows the live value.</summary>
@@ -86,7 +87,7 @@ public static class LotteryAnnouncementSamples
         return LotteryAnnouncementComposer.Compose(request);
     }
 
-    private static LotteryWinner Winner(string roundKey, int guess, ulong? discordId, string displayName, long gilPrize,
+    private static LotteryWinner Winner(LotteryRoundKey roundKey, int guess, ulong? discordId, string displayName, long gilPrize,
         string[] bonusItems)
     {
         return new LotteryWinner

@@ -1,4 +1,5 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery.Records;
 
@@ -93,7 +94,7 @@ public sealed record LotteryRunResult(
 {
     public bool Success => LotteryRunDisposition.IsSuccess(Disposition);
 
-    public string? RoundKey => Round?.RoundKey;
+    public LotteryRoundKey? RoundKey => Round?.RoundKey;
 }
 
 /// <summary>The typed outcome of one scheduler tick.</summary>
@@ -110,7 +111,7 @@ public sealed record LotteryStatusSnapshot(
     LotteryRound? LatestRound,
     LotteryRound? PendingRound,
     DateTime? NextRunAtUtc,
-    string? NextRoundKey,
+    LotteryRoundKey? NextRoundKey,
     string? LastError)
 {
     /// <summary>Degraded while an unfinished round exists; the health check reports it without failing the host.</summary>

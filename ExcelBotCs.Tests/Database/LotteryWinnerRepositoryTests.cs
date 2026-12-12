@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.TestFramework.Database;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Database;
 
@@ -28,7 +29,7 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
         var discordId = ulong.Parse(GenerateRandomDiscordId());
         await _repository.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             DiscordId = discordId,
             DisplayName = "Siegward",
             Guess = 56,
@@ -37,10 +38,10 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
             PayoutStatus = LotteryPayoutStatus.Paid
         });
 
-        var winners = await _repository.GetByRoundKeyAsync("2026-07-21");
+        var winners = await _repository.GetByRoundKeyAsync(Key("2026-07-21"));
 
         winners.Count.ShouldBe(1);
-        winners[0].RoundKey.ShouldBe("2026-07-21");
+        winners[0].RoundKey.ShouldBe(Key("2026-07-21"));
         winners[0].DiscordId.ShouldBe(discordId);
         winners[0].DisplayName.ShouldBe("Siegward");
         winners[0].Guess.ShouldBe(56);
@@ -54,7 +55,7 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
     {
         await _repository.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-01-01",
+            RoundKey = Key("2026-01-01"),
             DiscordId = null,
             DisplayName = "Karya",
             Guess = 66,
@@ -64,7 +65,7 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
             PayoutNote = "historical record"
         });
 
-        var winners = await _repository.GetByRoundKeyAsync("2026-01-01");
+        var winners = await _repository.GetByRoundKeyAsync(Key("2026-01-01"));
 
         winners.Count.ShouldBe(1);
         winners[0].DiscordId.ShouldBeNull();
@@ -79,16 +80,16 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
     {
         await _repository.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-01-01", DiscordId = null, DisplayName = "Karya", Guess = 66, GilPrize = 2500000,
+            RoundKey = Key("2026-01-01"), DiscordId = null, DisplayName = "Karya", Guess = 66, GilPrize = 2500000,
             BonusItems = [], PayoutStatus = LotteryPayoutStatus.Paid
         });
         await _repository.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-01-01", DiscordId = null, DisplayName = "Uma", Guess = 66, GilPrize = 2500000,
+            RoundKey = Key("2026-01-01"), DiscordId = null, DisplayName = "Uma", Guess = 66, GilPrize = 2500000,
             BonusItems = [], PayoutStatus = LotteryPayoutStatus.Paid
         });
 
-        var winners = await _repository.GetByRoundKeyAsync("2026-01-01");
+        var winners = await _repository.GetByRoundKeyAsync(Key("2026-01-01"));
 
         winners.Count.ShouldBe(2);
         winners.Select(w => w.DisplayName).ShouldBe(new[] { "Karya", "Uma" }, ignoreOrder: true);
@@ -100,7 +101,7 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
         var actorDiscordId = ulong.Parse(GenerateRandomDiscordId());
         var winner = new LotteryWinner
         {
-            RoundKey = "2026-07-28",
+            RoundKey = Key("2026-07-28"),
             DiscordId = ulong.Parse(GenerateRandomDiscordId()),
             DisplayName = "Elara",
             Guess = 94,
@@ -116,7 +117,7 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
         winner.PayoutNote = "paid in game";
         await _repository.UpdateAsync(winner.Id, winner);
 
-        var stored = (await _repository.GetByRoundKeyAsync("2026-07-28")).Single();
+        var stored = (await _repository.GetByRoundKeyAsync(Key("2026-07-28"))).Single();
         stored.PayoutStatus.ShouldBe(LotteryPayoutStatus.Paid);
         stored.PayoutActorDiscordId.ShouldBe(actorDiscordId);
         stored.PayoutAt.ShouldBe(new DateTime(2026, 7, 29, 12, 0, 0, DateTimeKind.Utc));
@@ -128,12 +129,12 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
     {
         await _repository.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-07-21", DiscordId = null, DisplayName = "Older", Guess = 10, GilPrize = 1000000,
+            RoundKey = Key("2026-07-21"), DiscordId = null, DisplayName = "Older", Guess = 10, GilPrize = 1000000,
             BonusItems = [], PayoutStatus = LotteryPayoutStatus.Paid
         });
         await _repository.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-07-28", DiscordId = null, DisplayName = "Newer", Guess = 20, GilPrize = 1000000,
+            RoundKey = Key("2026-07-28"), DiscordId = null, DisplayName = "Newer", Guess = 20, GilPrize = 1000000,
             BonusItems = [], PayoutStatus = LotteryPayoutStatus.Paid
         });
 
@@ -148,12 +149,12 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
     {
         (await _repository.GetHistoryCountsAsync()).ShouldBe(new LotteryWinnerHistoryCounts(0, 0, null));
 
-        await _repository.CreateAsync(new LotteryWinner { RoundKey = "2025-01-07", DisplayName = "A" });
-        await _repository.CreateAsync(new LotteryWinner { RoundKey = "2025-01-07", DisplayName = "B" });
-        await _repository.CreateAsync(new LotteryWinner { RoundKey = "2026-03-10", DisplayName = "C" });
-        await _repository.CreateAsync(new LotteryWinner { RoundKey = "2025-12-30", DisplayName = "D" });
+        await _repository.CreateAsync(new LotteryWinner { RoundKey = Key("2025-01-07"), DisplayName = "A" });
+        await _repository.CreateAsync(new LotteryWinner { RoundKey = Key("2025-01-07"), DisplayName = "B" });
+        await _repository.CreateAsync(new LotteryWinner { RoundKey = Key("2026-03-10"), DisplayName = "C" });
+        await _repository.CreateAsync(new LotteryWinner { RoundKey = Key("2025-12-30"), DisplayName = "D" });
 
-        (await _repository.GetHistoryCountsAsync()).ShouldBe(new LotteryWinnerHistoryCounts(4, 3, "2026-03-10"));
+        (await _repository.GetHistoryCountsAsync()).ShouldBe(new LotteryWinnerHistoryCounts(4, 3, Key("2026-03-10")));
     }
 
     [Fact]
@@ -161,7 +162,7 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
     {
         var winner = new LotteryWinner
         {
-            RoundKey = "2026-03-10", DiscordId = 42, DisplayName = "A", BonusItems = ["Mount", "Minion"],
+            RoundKey = Key("2026-03-10"), DiscordId = 42, DisplayName = "A", BonusItems = ["Mount", "Minion"],
             PayoutStatus = LotteryPayoutStatus.Pending
         };
         await _repository.CreateAsync(winner);
@@ -184,7 +185,7 @@ public class LotteryWinnerRepositoryTests : MongoDbTest
     [Fact]
     public async Task TryAddBonusItemAsync_AddsOnce_AndRefusesAForfeitedWinner()
     {
-        var winner = new LotteryWinner { RoundKey = "2026-03-10", DiscordId = 42, DisplayName = "A" };
+        var winner = new LotteryWinner { RoundKey = Key("2026-03-10"), DiscordId = 42, DisplayName = "A" };
         await _repository.CreateAsync(winner);
 
         await _repository.TryAddPrizeItemAsync(winner.Id, winner.RoundKey, "Mount");

@@ -1,13 +1,14 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Utilities;
 using MongoDB.Bson;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Utils;
 
 public class KeysetCursorTests
 {
     private static readonly LotteryWinnerPageAnchor Anchor =
-        new("2026-03-10", new DateTime(2026, 3, 10, 18, 0, 0, 123, DateTimeKind.Utc).AddTicks(4567),
+        new(Key("2026-03-10"), new DateTime(2026, 3, 10, 18, 0, 0, 123, DateTimeKind.Utc).AddTicks(4567),
             ObjectId.GenerateNewId().ToString());
 
     [Fact]

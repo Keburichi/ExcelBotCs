@@ -70,8 +70,7 @@ public static class LotteryRoundPlanner
         // A dry run persists no round row, so the previewed date would look like a missed slot and be drawn live after
         // the promotion. The marker the dry-run tick writes makes that slot count as satisfied instead (§12 step 7:
         // "the first live run is the next scheduled round").
-        if (state.LastDryRunRoundKey is { } dryRunKey && string.Equals(dryRunKey, dueSlot.RoundKey,
-                StringComparison.Ordinal))
+        if (state.LastDryRunRoundKey is { } dryRunKey && dryRunKey == dueSlot.RoundKey)
             return LotteryTickPlan.Of(LotteryTickAction.Nothing, dryRun,
                 $"The due round {dueSlot.RoundKey} was a dry-run week; it is not replayed live. " +
                 "The next live run is the next scheduled round.");
@@ -86,13 +85,15 @@ public static class LotteryRoundPlanner
 
         // An older round is the most recent thing the scheduler knows about. Everything between it and the due slot was
         // missed: record those dates as skipped and run only the most recent one once.
-        if (LotteryRoundKey.Compare(state.LatestRound.RoundKey, dueSlot.RoundKey) >= 0)
+        if (state.LatestRound.RoundKey.CompareTo(dueSlot.RoundKey) >= 0)
             return LotteryTickPlan.Of(LotteryTickAction.Nothing, dryRun,
                 $"Nothing due: the newest round is {state.LatestRound.RoundKey} and the due slot is {dueSlot.RoundKey}.");
 
         var skipped = schedule.SlotsBefore(dueSlot, MaxCatchUpSkips)
-            .Where(slot => LotteryRoundKey.Compare(slot.RoundKey, state.LatestRound.RoundKey) > 0)
-            .OrderBy(slot => slot.RoundKey, StringComparer.Ordinal)
+            .Where(slot => slot.RoundKey.CompareTo(state.LatestRound.RoundKey) > 0)
+            // A round moved to an earlier date already ran for the slot it came from; that slot was not missed.
+            .Where(slot => !state.LatestRound.MovedFromRoundKeys.Contains(slot.RoundKey))
+            .OrderBy(slot => slot.RoundKey)
             .ToList();
 
         return LotteryTickPlan.Of(LotteryTickAction.Run, dryRun,
@@ -124,13 +125,16 @@ public static class LotteryRoundPlanner
     }
 }
 
-/// <summary>The data the planner needs about the rounds that exist; the runner gathers it with four point reads.</summary>
+/// <summary>
+///     The data the planner needs about the rounds that exist; the runner gathers it with a few point reads.
+///     <c>DueRound</c> is the round that owns the due slot, which may have been rescheduled to another date.
+/// </summary>
 public sealed record LotteryTickState(
     LotteryRound? BlockingRound,
     LotteryRound? ScheduledDueRound,
     LotteryRound? DueRound,
     LotteryRound? LatestRound,
-    string? LastDryRunRoundKey = null);
+    LotteryRoundKey? LastDryRunRoundKey = null);
 
 /// <summary>The possible values of <see cref="LotteryTickPlan.Action" />.</summary>
 public static class LotteryTickAction

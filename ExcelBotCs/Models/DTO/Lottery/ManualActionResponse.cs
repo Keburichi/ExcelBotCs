@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Models.DTO.Lottery;
 
 /// <summary>
@@ -8,5 +10,5 @@ public sealed record ManualActionResponse(
     string Disposition,
     bool Success,
     string Message,
-    string? RoundKey,
+    LotteryRoundKey? RoundKey,
     long? Pot);

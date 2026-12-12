@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Services.Lottery.Interfaces;
 
 /// <summary>
@@ -17,5 +19,5 @@ public interface ILotteryScheduleProvider
     ///     The round key that the next draw will use — the round guesses and extra-guess awards belong to. It is the most
     ///     recent due slot while that date has no round yet, and the next slot once it has one.
     /// </summary>
-    Task<string> GetCurrentRoundKeyAsync(CancellationToken cancellationToken = default);
+    Task<LotteryRoundKey> GetCurrentRoundKeyAsync(CancellationToken cancellationToken = default);
 }

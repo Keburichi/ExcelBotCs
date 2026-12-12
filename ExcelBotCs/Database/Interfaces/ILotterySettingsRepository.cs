@@ -1,4 +1,5 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Database.Interfaces;
 
@@ -22,5 +23,5 @@ public interface ILotterySettingsRepository : IBaseRepository<LotterySettings>, 
     ///     Records the round key of the last scheduled dry-run tick. It upserts the singleton document (with the §7
     ///     defaults for a fresh deployment) so a dry-run week before the first admin save still leaves the marker.
     /// </summary>
-    Task SetLastDryRunRoundKeyAsync(string roundKey);
+    Task SetLastDryRunRoundKeyAsync(LotteryRoundKey roundKey);
 }

@@ -69,9 +69,9 @@ public class LotteryReminderService : ILotteryReminderService
     private readonly LotteryStartupCheckService? _startupCheck;
     private readonly TimeProvider _time;
 
-    private string? _exhaustedRoundKey;
+    private LotteryRoundKey? _exhaustedRoundKey;
     private PendingAttempt? _pending;
-    private string? _sentRoundKey;
+    private LotteryRoundKey? _sentRoundKey;
 
     public LotteryReminderService(ILotterySettingsService settings, ILotteryScheduleProvider schedules,
         ILotteryReminderOptinRepository optIns, ILotteryRoundRepository rounds, ILotteryGuessRepository guesses,
@@ -290,7 +290,7 @@ public class LotteryReminderService : ILotteryReminderService
             return ResolvedTarget.Of(LotteryReminderSchedule.TargetFor(schedule, rescheduled));
 
         var slot = schedule.NextSlotAfter(now);
-        var existing = await _rounds.GetByRoundKeyAsync(slot.RoundKey);
+        var existing = await _rounds.GetBySlotAsync(slot.RoundKey);
 
         if (existing is not null)
         {
@@ -481,7 +481,7 @@ public class LotteryReminderService : ILotteryReminderService
 
     #endregion
 
-    private LotteryReminderOutcome EmptyAudienceOutcome(bool anyOptIns, string roundKey)
+    private LotteryReminderOutcome EmptyAudienceOutcome(bool anyOptIns, LotteryRoundKey roundKey)
     {
         return anyOptIns
             ? new LotteryReminderOutcome(LotteryReminderDisposition.NobodyEligible,
@@ -530,5 +530,5 @@ public class LotteryReminderService : ILotteryReminderService
     }
 
     /// <summary>An in-memory retry slot; the reminder has no round document to record attempts on.</summary>
-    private sealed record PendingAttempt(string RoundKey, int Attempts, DateTime NextRetryAtUtc);
+    private sealed record PendingAttempt(LotteryRoundKey RoundKey, int Attempts, DateTime NextRetryAtUtc);
 }

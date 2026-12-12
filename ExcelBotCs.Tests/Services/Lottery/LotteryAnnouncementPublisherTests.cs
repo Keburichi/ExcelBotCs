@@ -10,9 +10,11 @@ using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
 using ExcelBotCs.Tests.Utils;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -51,7 +53,7 @@ public class LotteryAnnouncementPublisherTests
             .ReturnsAsync(_postedMessage.Object);
         _postedMessage.SetupGet(message => message.Id).Returns(MessageId);
         _winners.Setup(x => x.GetLatestAsync(It.IsAny<int>())).ReturnsAsync([Aurora, Siegward, Elara]);
-        _winners.Setup(x => x.GetByRoundKeyAsync(It.IsAny<string>())).ReturnsAsync([Aurora]);
+        _winners.Setup(x => x.GetByRoundKeyAsync(It.IsAny<LotteryRoundKey>())).ReturnsAsync([Aurora]);
         _prizes.Setup(x => x.GetInPoolAsync()).ReturnsAsync([]);
         _monitor.Setup(monitor => monitor.IsHealthy(It.IsAny<TimeSpan>())).Returns(true);
     }
@@ -195,7 +197,7 @@ public class LotteryAnnouncementPublisherTests
 
         _alerts.Verify(x => x.PublishAsync(
             It.Is<LotteryAlert>(alert => alert.NeedsAdmin
-                                         && alert.RoundKey == "2026-11-10"
+                                         && alert.RoundKey == Key("2026-11-10")
                                          && alert.Error!.Contains("required placeholder")),
             It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -354,6 +356,21 @@ public class LotteryAnnouncementPublisherTests
     }
 
     [Fact]
+    public async Task AnnotateVoidedAsync_MarksTheOriginalPost_AndStillPostsWhenThatFails()
+    {
+        var round = RoundWithPostingMarker();
+        round.AnnouncementMessageId = "4242";
+        _messages.Setup(x => x.AnnotateLotteryAnnouncementAsync("4242", It.IsAny<string>()))
+            .ThrowsAsync(new InvalidOperationException("Discord is down"));
+
+        await BuildPublisher().AnnotateVoidedAsync(round, "the draw was wrong");
+
+        _messages.Verify(x => x.AnnotateLotteryAnnouncementAsync("4242",
+            It.Is<string>(note => note.StartsWith(LotteryAnnouncementReconciler.VoidPrefix))), Times.Once);
+        _messages.Verify(x => x.PostInLotteryChannelAsync(It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
     public async Task PublishAsync_WhenTheBotIsConnected_PostsTheAnnouncement()
     {
         // Spec §10: the connection is checked before posting; a healthy gateway is the normal path.
@@ -429,7 +446,7 @@ public class LotteryAnnouncementPublisherTests
     {
         return new LotteryRound
         {
-            RoundKey = "2026-11-10",
+            RoundKey = Key("2026-11-10"),
             ScheduledAt = new DateTime(2026, 11, 10, 19, 0, 0, DateTimeKind.Utc),
             RunAt = new DateTime(2026, 11, 10, 19, 0, 5, DateTimeKind.Utc),
             Status = LotteryRoundStatus.Drawn,
@@ -451,7 +468,7 @@ public class LotteryAnnouncementPublisherTests
     {
         return new LotteryWinner
         {
-            RoundKey = roundKey,
+            RoundKey = Key(roundKey),
             DiscordId = discordId,
             DisplayName = displayName,
             Guess = guess,

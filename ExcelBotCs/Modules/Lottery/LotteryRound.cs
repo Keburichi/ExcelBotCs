@@ -1,5 +1,6 @@
 using ExcelBotCs.Database;
 using ExcelBotCs.Models.Database;
+using ExcelBotCs.Utilities;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace ExcelBotCs.Modules.Lottery;
@@ -10,7 +11,13 @@ public class LotteryRound : BaseEntity
     ///     The round's scheduled run date in the run timezone (Europe/Berlin by default), formatted
     ///     <c>YYYY-MM-DD</c>. Unique and used as the foreign key by every other lottery collection.
     /// </summary>
-    public string RoundKey { get; set; } = string.Empty;
+    public LotteryRoundKey RoundKey { get; set; }
+
+    /// <summary>
+    ///     The round keys this round had before it was rescheduled. It still owns those dates, so the scheduler never
+    ///     draws a second round for a slot that moved.
+    /// </summary>
+    public List<LotteryRoundKey> MovedFromRoundKeys { get; set; } = [];
 
     public DateTime ScheduledAt { get; set; }
     public DateTime? RunAt { get; set; }
@@ -64,6 +71,6 @@ public class LotteryRound : BaseEntity
     public DateTime? VoidedAt { get; set; }
     public ulong? VoidedByDiscordId { get; set; }
 
-    /// <summary>The winner rows of voided attempts, archived when the date is re-run (spec: winners are kept).</summary>
+    /// <summary>The winner rows of voided attempts, archived when the round is voided (spec: winners are kept).</summary>
     public List<LotteryVoidedWinner> VoidedWinners { get; set; } = [];
 }

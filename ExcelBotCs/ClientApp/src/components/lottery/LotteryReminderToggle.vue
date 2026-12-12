@@ -68,7 +68,7 @@ async function toggle() {
       <span class="slider" />
     </label>
 
-    <p v-if="error" class="reminder-toggle__error" role="alert">
+    <p v-if="error" class="error reminder-toggle__error" role="alert">
       {{ error }}
     </p>
   </div>
@@ -105,17 +105,12 @@ async function toggle() {
 .reminder-toggle__error {
   flex-basis: 100%;
   margin: 0;
-  color: var(--msg-error-fg);
   font-size: 0.75rem;
 }
 
 .reminder-toggle__switch {
   flex-shrink: 0;
   margin-left: auto;
-}
-
-.reminder-toggle__switch input:focus-visible + .slider {
-  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .reminder-toggle__switch input:disabled + .slider {

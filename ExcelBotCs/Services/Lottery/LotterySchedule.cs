@@ -6,7 +6,7 @@ namespace ExcelBotCs.Services.Lottery;
 /// <summary>
 ///     One scheduled run: the instant it is due in UTC, the round key it creates and its local scheduled date.
 /// </summary>
-public sealed record LotteryScheduleSlot(DateTime ScheduledAtUtc, string RoundKey, DateOnly LocalDate);
+public sealed record LotteryScheduleSlot(DateTime ScheduledAtUtc, LotteryRoundKey RoundKey, DateOnly LocalDate);
 
 /// <summary>
 ///     The lottery schedule arithmetic (spec §5.1): the run is a <em>local</em> wall-clock time in the configured
@@ -71,7 +71,7 @@ public sealed class LotterySchedule
     }
 
     /// <summary>The round key for an arbitrary instant: its date in the configured run timezone.</summary>
-    public string RoundKeyFor(DateTimeOffset instant)
+    public LotteryRoundKey RoundKeyFor(DateTimeOffset instant)
     {
         return LotteryRoundKey.FromLocalDate(LocalDate(instant));
     }

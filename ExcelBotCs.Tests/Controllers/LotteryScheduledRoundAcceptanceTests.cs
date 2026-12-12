@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Controllers;
 
@@ -92,12 +93,12 @@ public class LotteryScheduledRoundAcceptanceTests : IntegrationTestBase
         status.Pot.ShouldBe(1_000_000);
 
         var ledger = Factory.Services.GetRequiredService<ILotteryPotLedgerService>();
-        (await ledger.FindAsync(LotteryPotLedgerKeys.Payout("2026-11-10"))).ShouldNotBeNull();
-        (await ledger.FindAsync(LotteryPotLedgerKeys.Reset("2026-11-10"))).ShouldNotBeNull();
+        (await ledger.FindAsync(LotteryPotLedgerKeys.Payout(Key("2026-11-10")))).ShouldNotBeNull();
+        (await ledger.FindAsync(LotteryPotLedgerKeys.Reset(Key("2026-11-10")))).ShouldNotBeNull();
 
         var winners = await Factory.Services.GetRequiredService<ILotteryWinnerRepository>().GetAsync();
         var stored = winners.ShouldHaveSingleItem();
-        stored.RoundKey.ShouldBe("2026-11-10");
+        stored.RoundKey.ShouldBe(Key("2026-11-10"));
         stored.DiscordId.ShouldBe(ulong.Parse(winner.DiscordId));
         stored.Guess.ShouldBe(42);
         stored.GilPrize.ShouldBe(1_000_000);

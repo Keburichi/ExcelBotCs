@@ -15,6 +15,7 @@ using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -112,11 +113,11 @@ public class LotteryCutoverTests : MongoDbTest
 
         // 23. The archive and the new collections coexist; the archive dates became rounds and nothing was duplicated.
         var backfilled = await _rounds.GetAsync();
-        backfilled.Select(round => round.RoundKey).OrderBy(key => key, StringComparer.Ordinal)
-            .ShouldBe(["2026-10-20", "2026-10-27", "2026-11-03"]);
+        backfilled.Select(round => round.RoundKey).Order()
+            .ShouldBe([Key("2026-10-20"), Key("2026-10-27"), Key("2026-11-03")]);
         backfilled.ShouldAllBe(round => round.Status == LotteryRoundStatus.Completed);
         backfilled.Count.ShouldBe(3);
-        (await _entries.GetByRoundKeyAsync("2026-10-20")).Count.ShouldBe(2);
+        (await _entries.GetByRoundKeyAsync(Key("2026-10-20"))).Count.ShouldBe(2);
 
         // 5–7. The schedule is live now; the first automated round is the next scheduled date.
         _runner = BuildRunner();
@@ -127,8 +128,8 @@ public class LotteryCutoverTests : MongoDbTest
 
         var rounds = await _rounds.GetAsync();
         rounds.Count.ShouldBe(4);
-        rounds.Select(round => round.RoundKey).Distinct(StringComparer.Ordinal).Count().ShouldBe(4);
-        (await _rounds.GetByRoundKeyAsync("2026-11-10"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+        rounds.Select(round => round.RoundKey).Distinct().Count().ShouldBe(4);
+        (await _rounds.GetByRoundKeyAsync(Key("2026-11-10")))!.Status.ShouldBe(LotteryRoundStatus.Completed);
 
         // The manual seed is untouched and the first round moved the pot from the seeded balance.
         var winners = await _winners.GetAsync();
@@ -169,7 +170,7 @@ public class LotteryCutoverTests : MongoDbTest
     {
         await _winners.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             DiscordId = null,
             DisplayName = "Siegward",
             Guess = 56,
@@ -182,7 +183,7 @@ public class LotteryCutoverTests : MongoDbTest
 
         await _winners.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-03-17",
+            RoundKey = Key("2026-03-17"),
             DiscordId = null,
             DisplayName = "Keburichi",
             Guess = 92,

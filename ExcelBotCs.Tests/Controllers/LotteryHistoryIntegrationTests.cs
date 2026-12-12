@@ -6,6 +6,7 @@ using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.TestFramework.Database;
 using ExcelBotCs.Tests.Utils;
 using Microsoft.Extensions.DependencyInjection;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Controllers;
 
@@ -296,7 +297,7 @@ public class LotteryHistoryIntegrationTests : IntegrationTestBase
         var repository = Factory.Services.GetRequiredService<ILotteryWinnerRepository>();
         var winner = new LotteryWinner
         {
-            RoundKey = roundKey,
+            RoundKey = Key(roundKey),
             DiscordId = discordId,
             DisplayName = displayName,
             Guess = guess,

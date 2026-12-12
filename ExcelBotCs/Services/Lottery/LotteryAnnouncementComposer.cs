@@ -107,7 +107,7 @@ public static class LotteryAnnouncementComposer
 
     /// <summary>
     ///     Single winner: " plus the Chaotic Mount" (the template has "They take the {prize} pot{bonusItems}."). Shared
-    ///     draw: one "Bonus item: @X — Chaotic Mount." line per winner with items, placed after the split line through
+    ///     draw: one "Bonus item: X — Chaotic Mount." line per winner with items, placed after the split line through
     ///     the placeholder's own position in the template.
     /// </summary>
     private static string BonusItemsText(LotteryAnnouncementRenderRequest request)
@@ -122,7 +122,7 @@ public static class LotteryAnnouncementComposer
 
         var lines = request.Winners
             .Where(winner => winner.BonusItems is { Length: > 0 })
-            .Select(winner => $"Bonus item: {NameOrMention(winner, request)} — {ItemList(winner.BonusItems)}.")
+            .Select(winner => $"Bonus item: {winner.DisplayName} — {ItemList(winner.BonusItems)}.")
             .ToList();
 
         return lines.Count == 0 ? string.Empty : "\n" + string.Join("\n", lines);
@@ -152,9 +152,9 @@ public static class LotteryAnnouncementComposer
     /// <summary>"Name | guess - amount Gil + item (DD.MM.YY)", the row shape accepted in #101.</summary>
     private static string WinnerRow(LotteryWinner winner)
     {
-        var date = LotteryRoundKey.TryParse(winner.RoundKey, out var localDate)
+        var date = winner.RoundKey.TryGetLocalDate(out var localDate)
             ? localDate.ToString("dd.MM.yy", CultureInfo.InvariantCulture)
-            : winner.RoundKey;
+            : winner.RoundKey.Value;
 
         var items = winner.BonusItems is { Length: > 0 } ? $" + {string.Join(", ", winner.BonusItems)}" : string.Empty;
 

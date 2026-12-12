@@ -1,12 +1,13 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Database.Interfaces;
 
 public interface ILotteryEntryRepository : IBaseRepository<LotteryEntry>, IIndexedRepository
 {
-    Task<List<LotteryEntry>> GetByRoundKeyAsync(string roundKey);
+    Task<List<LotteryEntry>> GetByRoundKeyAsync(LotteryRoundKey roundKey);
 
-    Task<List<LotteryEntry>> GetByRoundKeyAndDiscordIdAsync(string roundKey, ulong discordId);
+    Task<List<LotteryEntry>> GetByRoundKeyAndDiscordIdAsync(LotteryRoundKey roundKey, ulong discordId);
 
     Task<List<LotteryEntry>> GetByDiscordIdAsync(ulong discordId);
 
@@ -25,11 +26,11 @@ public interface ILotteryEntryRepository : IBaseRepository<LotteryEntry>, IIndex
     Task<int> AddManyIfMissingAsync(IEnumerable<LotteryEntry> entries);
 
     /// <summary>The entries of one round that guessed <paramref name="number" />, oldest first (then by id).</summary>
-    Task<List<LotteryEntry>> GetByRoundKeyAndNumberAsync(string roundKey, int number);
+    Task<List<LotteryEntry>> GetByRoundKeyAndNumberAsync(LotteryRoundKey roundKey, int number);
 
     /// <summary>
     ///     Removes the frozen guess set of one round. A voided round re-run for the same date (spec §5.1 "Redo") must
     ///     draw from the guesses that exist now, not from the guess set its voided attempt froze.
     /// </summary>
-    Task<long> DeleteByRoundKeyAsync(string roundKey);
+    Task<long> DeleteByRoundKeyAsync(LotteryRoundKey roundKey);
 }

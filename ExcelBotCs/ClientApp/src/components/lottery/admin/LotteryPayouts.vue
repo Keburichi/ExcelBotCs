@@ -59,8 +59,8 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
 </script>
 
 <template>
-  <section class="card" aria-label="Winner payouts">
-    <div class="card__head">
+  <section class="card card--panel" aria-label="Winner payouts">
+    <div class="card__header">
       <h2 class="card__title">
         Winner payouts
       </h2>
@@ -164,27 +164,6 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
 </template>
 
 <style scoped>
-/* The global glass .card supplies the surface; this only sets the panel layout. */
-.card {
-  display: block;
-  padding: 1.25rem;
-}
-
-.card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.card__title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg);
-}
-
 .filters {
   display: flex;
   gap: 0.25rem;
@@ -213,12 +192,6 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
 .filter:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--ring);
-}
-
-.hint {
-  margin: 0.5rem 0 0.75rem 0;
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .payouts {
@@ -328,26 +301,10 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
 .note {
   flex: 1 1 12rem;
   min-width: 8rem;
-  padding: 0.4rem 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--fg);
   font-size: 0.8rem;
 }
 
-.note:focus-visible,
-.prize-select:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-}
-
 .prize-select {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--fg);
   font-size: 0.8rem;
 }
 
@@ -359,10 +316,6 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
 
 /* Tablet: each payout row stacks so the actions do not squeeze the name. */
 @media (max-width: 768px) {
-  .card {
-    padding: 1rem;
-  }
-
   .payout__row {
     flex-direction: column;
     align-items: flex-start;
@@ -379,10 +332,6 @@ const inPool = computed(() => prizes.value?.Items.filter(item => item.Status ===
 
 /* Phone: filters and actions take the full width. */
 @media (max-width: 480px) {
-  .card {
-    padding: 0.875rem;
-  }
-
   .filters {
     width: 100%;
   }

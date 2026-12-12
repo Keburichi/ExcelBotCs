@@ -1,4 +1,5 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Database.Interfaces;
 
@@ -7,7 +8,7 @@ public interface ILotteryPrizePoolRepository : IBaseRepository<LotteryPrize>, II
     /// <summary>Prizes still waiting for a winner.</summary>
     Task<List<LotteryPrize>> GetInPoolAsync();
 
-    Task<List<LotteryPrize>> GetByAwardedRoundKeyAsync(string roundKey);
+    Task<List<LotteryPrize>> GetByAwardedRoundKeyAsync(LotteryRoundKey roundKey);
 
     /// <summary>How many prizes are still waiting for a winner.</summary>
     Task<int> CountInPoolAsync();
@@ -17,7 +18,7 @@ public interface ILotteryPrizePoolRepository : IBaseRepository<LotteryPrize>, II
     ///     <c>null</c> <paramref name="actorDiscordId" /> means the scheduled draw awarded it.
     /// </summary>
     /// <returns>The awarded prize, or <c>null</c> when it is missing or no longer in the pool.</returns>
-    Task<LotteryPrize?> TryAwardAsync(string prizeId, ulong winnerDiscordId, string winnerName, string roundKey,
+    Task<LotteryPrize?> TryAwardAsync(string prizeId, ulong winnerDiscordId, string winnerName, LotteryRoundKey roundKey,
         ulong? actorDiscordId, DateTime awardedAtUtc);
 
     /// <summary>

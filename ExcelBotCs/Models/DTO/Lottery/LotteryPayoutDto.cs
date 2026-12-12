@@ -1,4 +1,5 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Models.DTO.Lottery;
 
@@ -9,7 +10,7 @@ namespace ExcelBotCs.Models.DTO.Lottery;
 /// </summary>
 public sealed record LotteryPayoutDto(
     string Id,
-    string RoundKey,
+    LotteryRoundKey RoundKey,
     string? DiscordId,
     string DisplayName,
     int Guess,

@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Models.DTO.Lottery;
 
 /// <summary>
@@ -9,5 +11,5 @@ public sealed record ReminderTestResponse(
     bool Posted,
     string Disposition,
     string Message,
-    string? RoundKey,
+    LotteryRoundKey? RoundKey,
     int Recipients);

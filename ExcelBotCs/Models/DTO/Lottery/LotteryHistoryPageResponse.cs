@@ -1,7 +1,7 @@
 namespace ExcelBotCs.Models.DTO.Lottery;
 
 /// <summary>One page of the winner timeline. <see cref="NextCursor" /> is absent on the last page.</summary>
-public sealed record LotteryHistoryPage(
-    IReadOnlyList<LotteryHistoryItem> Items,
+public sealed record LotteryHistoryPageResponse(
+    IReadOnlyList<LotteryHistoryItemDto> Items,
     string? NextCursor,
-    LotteryHistoryTotals Totals);
+    LotteryHistoryTotalsDto Totals);

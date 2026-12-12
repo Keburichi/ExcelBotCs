@@ -1,4 +1,5 @@
 using ExcelBotCs.Models.Database;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Modules.Lottery;
 
@@ -8,7 +9,7 @@ namespace ExcelBotCs.Modules.Lottery;
 /// </summary>
 public class LotteryEntry : BaseEntity
 {
-    public string RoundKey { get; set; } = string.Empty;
+    public LotteryRoundKey RoundKey { get; set; }
     public ulong DiscordId { get; set; }
     public int Number { get; set; }
 }

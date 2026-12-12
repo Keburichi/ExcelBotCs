@@ -2,6 +2,7 @@ using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -56,7 +57,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
         return ["ix_lottery_rounds_Status"];
     }
 
-    public async Task<LotteryRound?> GetByRoundKeyAsync(string roundKey)
+    public async Task<LotteryRound?> GetByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         return await Collection.Find(r => r.RoundKey == roundKey).FirstOrDefaultAsync();
     }
@@ -97,7 +98,15 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             .FirstOrDefaultAsync();
     }
 
-    public async Task<LotteryRound> EnsureScheduledAsync(string roundKey, DateTime scheduledAtUtc)
+    public async Task<LotteryRound?> GetBySlotAsync(LotteryRoundKey roundKey)
+    {
+        return await GetByRoundKeyAsync(roundKey) ?? await Collection
+            .Find(r => r.MovedFromRoundKeys.Contains(roundKey))
+            .SortByDescending(r => r.ScheduledAt)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<LotteryRound> EnsureScheduledAsync(LotteryRoundKey roundKey, DateTime scheduledAtUtc)
     {
         var now = DateTime.UtcNow;
         var update = Update
@@ -114,7 +123,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
         return round ?? throw new InvalidOperationException($"Round {roundKey} could not be created or read.");
     }
 
-    public async Task<LotteryRound?> TryClaimForDrawAsync(string roundKey, string claimOwner, DateTime nowUtc,
+    public async Task<LotteryRound?> TryClaimForDrawAsync(LotteryRoundKey roundKey, string claimOwner, DateTime nowUtc,
         bool fromFailed, bool ignoreRetry = false)
     {
         // A fresh scheduled round is always claimable. An interrupted drawing round is only claimable when its claim
@@ -153,7 +162,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             new FindOneAndUpdateOptions<LotteryRound> { ReturnDocument = ReturnDocument.Before });
     }
 
-    public Task<LotteryRound?> TrySetWinningNumberAsync(string roundKey, int winningNumber, DateTime runAtUtc,
+    public Task<LotteryRound?> TrySetWinningNumberAsync(LotteryRoundKey roundKey, int winningNumber, DateTime runAtUtc,
         long potBefore)
     {
         return TryUpdateAndGetAsync(ByKey(roundKey) & Filter.Eq(r => r.WinningNumber, null), Update
@@ -164,7 +173,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             .Set(r => r.DateModified, runAtUtc));
     }
 
-    public Task<LotteryRound?> TryMarkDrawnAsync(string roundKey, long potAfter, DateTime retryUntilUtc)
+    public Task<LotteryRound?> TryMarkDrawnAsync(LotteryRoundKey roundKey, long potAfter, DateTime retryUntilUtc)
     {
         return TransitionAsync(roundKey, LotteryRoundStatus.Drawing, ClearFailure(Update
             .Set(r => r.Status, LotteryRoundStatus.Drawn)
@@ -172,20 +181,20 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             .Set(r => r.RetryUntil, retryUntilUtc)));
     }
 
-    public Task<LotteryRound?> TryMarkAnnouncedAsync(string roundKey, string? announcementMessageId)
+    public Task<LotteryRound?> TryMarkAnnouncedAsync(LotteryRoundKey roundKey, string? announcementMessageId)
     {
         return TransitionAsync(roundKey, LotteryRoundStatus.Drawn, ClearFailure(Update
             .Set(r => r.Status, LotteryRoundStatus.Announced)
             .Set(r => r.AnnouncementMessageId, announcementMessageId)));
     }
 
-    public Task<LotteryRound?> TryMarkCompletedAsync(string roundKey)
+    public Task<LotteryRound?> TryMarkCompletedAsync(LotteryRoundKey roundKey)
     {
         return TransitionAsync(roundKey, LotteryRoundStatus.Announced,
             ClearFailure(Update.Set(r => r.Status, LotteryRoundStatus.Completed)));
     }
 
-    public Task<LotteryRound?> TryStartPostingAsync(string roundKey, DateTime nowUtc)
+    public Task<LotteryRound?> TryStartPostingAsync(LotteryRoundKey roundKey, DateTime nowUtc)
     {
         return TryUpdateAndGetAsync(
             ByKey(roundKey) & Filter.Eq(r => r.Status, LotteryRoundStatus.Drawn) &
@@ -193,7 +202,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             Update.Set(r => r.PostingStartedAt, nowUtc).Set(r => r.DateModified, nowUtc));
     }
 
-    public Task<LotteryRound?> RegisterFailureAsync(string roundKey, LotteryFailedStep failedStep, LotteryRoundStatus status, int attempts,
+    public Task<LotteryRound?> RegisterFailureAsync(LotteryRoundKey roundKey, LotteryFailedStep failedStep, LotteryRoundStatus status, int attempts,
         string error, DateTime? nextRetryAtUtc, DateTime? retryUntilUtc)
     {
         return TryUpdateAndGetAsync(ByKey(roundKey) & Filter.In(r => r.Status, FailableStatuses), Update
@@ -206,7 +215,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             .Set(r => r.DateModified, DateTime.UtcNow));
     }
 
-    public Task<LotteryRound?> TryReopenFailedAsync(string roundKey, LotteryFailedStep failedStep, LotteryRoundStatus newStatus,
+    public Task<LotteryRound?> TryReopenFailedAsync(LotteryRoundKey roundKey, LotteryFailedStep failedStep, LotteryRoundStatus newStatus,
         DateTime? retryUntilUtc)
     {
         return TryUpdateAndGetAsync(
@@ -217,13 +226,13 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
                 .Set(r => r.RetryUntil, retryUntilUtc))));
     }
 
-    public Task<LotteryRound?> TryMarkSkippedAsync(string roundKey)
+    public Task<LotteryRound?> TryMarkSkippedAsync(LotteryRoundKey roundKey)
     {
         return TransitionAsync(roundKey, LotteryRoundStatus.Scheduled,
             Update.Set(r => r.Status, LotteryRoundStatus.Skipped));
     }
 
-    public Task<LotteryRound?> TryMarkVoidedAsync(string roundKey, string reason, ulong? actorDiscordId,
+    public Task<LotteryRound?> TryMarkVoidedAsync(LotteryRoundKey roundKey, string reason, ulong? actorDiscordId,
         DateTime nowUtc)
     {
         return TryUpdateAndGetAsync(ByKey(roundKey) & Filter.In(r => r.Status, VoidableStatuses), Update
@@ -236,12 +245,12 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             .Set(r => r.DateModified, nowUtc));
     }
 
-    public async Task MarkEntriesFrozenAsync(string roundKey)
+    public async Task MarkEntriesFrozenAsync(LotteryRoundKey roundKey)
     {
         await Collection.UpdateOneAsync(ByKey(roundKey), Update.Set(r => r.EntriesFrozen, true));
     }
 
-    public async Task ArchiveVoidedWinnersAsync(string roundKey, int attempt,
+    public async Task ArchiveVoidedWinnersAsync(LotteryRoundKey roundKey, int attempt,
         IReadOnlyCollection<LotteryWinner> winners)
     {
         if (winners.Count == 0) return;
@@ -251,7 +260,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             Update.AddToSetEach(r => r.VoidedWinners, archived).Set(r => r.DateModified, DateTime.UtcNow));
     }
 
-    public Task<LotteryRound?> TryReopenVoidedAsync(string roundKey, DateTime nowUtc, bool keepEntries)
+    public Task<LotteryRound?> TryReopenVoidedAsync(LotteryRoundKey roundKey, DateTime nowUtc, bool keepEntries)
     {
         // The result of the voided attempt is cleared and the attempt number bumped, so the fresh draw computes a new
         // number, a new pot and attempt-scoped ledger keys. The void reason/actor/time stay: the date's history keeps
@@ -268,14 +277,17 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
             .Inc(r => r.Attempt, 1))), nowUtc);
     }
 
-    public async Task<LotteryRound?> TryRescheduleAsync(string currentRoundKey, string newRoundKey,
+    public async Task<LotteryRound?> TryRescheduleAsync(LotteryRoundKey currentRoundKey, LotteryRoundKey newRoundKey,
         DateTime scheduledAtUtc)
     {
+        var update = Update
+            .Set(r => r.RoundKey, newRoundKey)
+            .Set(r => r.ScheduledAt, scheduledAtUtc);
+        if (newRoundKey != currentRoundKey) update = update.AddToSet(r => r.MovedFromRoundKeys, currentRoundKey);
+
         try
         {
-            return await TransitionAsync(currentRoundKey, LotteryRoundStatus.Scheduled, Update
-                .Set(r => r.RoundKey, newRoundKey)
-                .Set(r => r.ScheduledAt, scheduledAtUtc));
+            return await TransitionAsync(currentRoundKey, LotteryRoundStatus.Scheduled, update);
         }
         catch (MongoCommandException exception) when (MongoDuplicateKey.IsDuplicate(exception))
         {
@@ -284,7 +296,7 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
         }
     }
 
-    public async Task<bool> ImportCompletedRoundAsync(string roundKey, DateTime runAtUtc, int winningNumber)
+    public async Task<bool> ImportCompletedRoundAsync(LotteryRoundKey roundKey, DateTime runAtUtc, int winningNumber)
     {
         var now = DateTime.UtcNow;
         var update = Update
@@ -300,13 +312,13 @@ public class LotteryRoundRepository : BaseRepository<LotteryRound>, ILotteryRoun
         return result.UpsertedId != null;
     }
 
-    private static FilterDefinition<LotteryRound> ByKey(string roundKey)
+    private static FilterDefinition<LotteryRound> ByKey(LotteryRoundKey roundKey)
     {
         return Filter.Eq(r => r.RoundKey, roundKey);
     }
 
     /// <summary>A transition valid only from <paramref name="fromStatus" />; stamps <c>DateModified</c>.</summary>
-    private Task<LotteryRound?> TransitionAsync(string roundKey, LotteryRoundStatus fromStatus,
+    private Task<LotteryRound?> TransitionAsync(LotteryRoundKey roundKey, LotteryRoundStatus fromStatus,
         UpdateDefinition<LotteryRound> update, DateTime? nowUtc = null)
     {
         return TryUpdateAndGetAsync(ByKey(roundKey) & Filter.Eq(r => r.Status, fromStatus),

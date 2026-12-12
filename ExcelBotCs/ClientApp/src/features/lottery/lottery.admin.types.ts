@@ -1,5 +1,5 @@
 /// <summary>
-/// The admin page's API contract (#114, spec §5.9 and §8). These mirror the `Models/DTO/LotteryAdminDto.cs` records
+/// The admin page's API contract (#114, spec §5.9 and §8). These mirror the `Models/DTO/Lottery` records
 /// one-for-one, so a drift in the payload shows up as a type error here rather than a blank card at runtime.
 /// </summary>
 
@@ -128,11 +128,17 @@ export interface LotteryFieldError {
   Message: string
 }
 
+/** The pot entry types an admin may write; the round engine owns the others. */
+export type LotteryManualPotType = 'correction' | 'riddle' | 'donation' | 'custom'
+
 export interface PotCorrectionRequest {
   Amount: number
   Reason: string
   Direction: 'increase' | 'decrease'
   IdempotencyKey: string | null
+  Type: LotteryManualPotType
+  /** The admin's own type name; only used when Type is 'custom'. */
+  CustomType: string | null
 }
 
 export interface PotCorrectionResponse {
@@ -149,6 +155,7 @@ export interface LotteryLedgerEntry {
   Id: string
   RoundKey: string | null
   Type: string
+  CustomType: string | null
   Amount: number
   Reason: string
   ActorDiscordId: string | null

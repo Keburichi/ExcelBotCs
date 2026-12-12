@@ -1,5 +1,6 @@
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery.Interfaces;
 
@@ -30,8 +31,8 @@ public interface ILotterySettingsService
     ///     The round key of the last scheduled dry-run tick, or <c>null</c>. The planner treats that slot as satisfied, so
     ///     promoting a dry-run deployment does not replay the previewed week live (§12 step 7).
     /// </summary>
-    Task<string?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default);
+    Task<LotteryRoundKey?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Persists the dry-run marker after a scheduled dry-run tick; it is not an audited settings change.</summary>
-    Task MarkDryRunRoundAsync(string roundKey, CancellationToken cancellationToken = default);
+    Task MarkDryRunRoundAsync(LotteryRoundKey roundKey, CancellationToken cancellationToken = default);
 }

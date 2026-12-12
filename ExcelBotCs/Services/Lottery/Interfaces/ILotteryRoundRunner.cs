@@ -1,4 +1,5 @@
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery.Interfaces;
 
@@ -49,12 +50,12 @@ public interface ILotteryRoundRunner
     ///     Voids a drawn/announced/completed/failed round: appends audited reversal corrections for the round's ledger
     ///     entries, annotates the round and the post, and never silently re-draws the date.
     /// </summary>
-    Task<LotteryRunResult> VoidAsync(string roundKey, ulong actorDiscordId, string reason,
+    Task<LotteryRunResult> VoidAsync(LotteryRoundKey roundKey, ulong actorDiscordId, string reason,
         CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Moves one scheduled round to a new instant; the round key follows the local date and the guesses stay.
-    ///     <paramref name="roundKey" /> defaults to the round that would run next.
+    ///     <paramref name="roundKey" /> is what the admin typed; it defaults to the round that would run next.
     /// </summary>
     Task<LotteryRunResult> RescheduleAsync(DateTime newScheduledAtUtc, ulong actorDiscordId,
         string? roundKey = null, CancellationToken cancellationToken = default);

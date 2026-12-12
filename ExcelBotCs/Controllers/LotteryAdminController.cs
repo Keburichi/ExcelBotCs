@@ -81,8 +81,7 @@ public class LotteryAdminController : AuthorizedController
     {
         return this.WithActorAsync(_currentMemberAccessor, async actor =>
         {
-            var result = await _admin.CorrectPotAsync(request.Amount, request.Direction, request.Reason,
-                request.IdempotencyKey, actor, Aborted);
+            var result = await _admin.CorrectPotAsync(request.ToPotCorrectionInput(), actor, Aborted);
             var correction = result.Value;
 
             return Command(result, new PotCorrectionResponse(
@@ -104,7 +103,7 @@ public class LotteryAdminController : AuthorizedController
         if (result.InvalidCursor)
             return BadRequest(new LotteryErrorResponse(LotteryCommandCode.InvalidCursor.ToWireValue(), result.CursorError!));
 
-        return Ok(new LotteryLedgerPage(result.Items.Select(entry => entry.ToLedgerEntryDto()).ToList(),
+        return Ok(new LotteryLedgerPageResponse(result.Items.Select(entry => entry.ToLedgerEntryDto()).ToList(),
             result.NextCursor));
     }
 
@@ -120,7 +119,7 @@ public class LotteryAdminController : AuthorizedController
         if (result.InvalidCursor)
             return BadRequest(new LotteryErrorResponse(LotteryCommandCode.InvalidCursor.ToWireValue(), result.CursorError!));
 
-        return Ok(new LotteryPayoutPage(result.Items.Select(row => row.ToPayoutDto()).ToList(), result.NextCursor,
+        return Ok(new LotteryPayoutPageResponse(result.Items.Select(row => row.ToPayoutDto()).ToList(), result.NextCursor,
             result.PendingCount));
     }
 
@@ -142,7 +141,7 @@ public class LotteryAdminController : AuthorizedController
     public async Task<IActionResult> GetPrizes()
     {
         var pool = await _admin.GetPrizesAsync(Aborted);
-        return Ok(new LotteryPrizePool(pool.Items.Select(prize => prize.ToPrizePoolItem()).ToList(), pool.InPoolCount,
+        return Ok(new LotteryPrizePoolResponse(pool.Items.Select(prize => prize.ToPrizePoolItem()).ToList(), pool.InPoolCount,
             pool.AwardedCount));
     }
 
@@ -185,7 +184,7 @@ public class LotteryAdminController : AuthorizedController
     {
         var optIns = await _admin.GetOptInsAsync(Aborted);
 
-        return Ok(new LotteryOptIns(
+        return Ok(new LotteryOptInsResponse(
             optIns.Items.Select(row => row.ToOptInDto()).ToList(),
             optIns.OptedIn,
             optIns.Eligible));
@@ -265,12 +264,21 @@ public class LotteryAdminController : AuthorizedController
                 "A reason is required to void a draw: it goes on the round and in the audit trail."));
 
         // "Void last draw": the newest round is the one the page means when no key is sent.
-        var roundKey = request?.RoundKey?.Trim() is { Length: > 0 } requested
-            ? requested
-            : (await _runner.GetStatusAsync(Aborted)).LatestRound?.RoundKey;
-
-        if (string.IsNullOrEmpty(roundKey))
+        LotteryRoundKey roundKey;
+        if (request?.RoundKey?.Trim() is { Length: > 0 } requested)
+        {
+            if (!LotteryRoundKey.TryParse(requested, out roundKey))
+                return ToActionResult(new LotteryRunResult(LotteryRunDisposition.NotFound,
+                    $"Round {requested} does not exist."));
+        }
+        else if ((await _runner.GetStatusAsync(Aborted)).LatestRound is { } latest)
+        {
+            roundKey = latest.RoundKey;
+        }
+        else
+        {
             return ToActionResult(new LotteryRunResult(LotteryRunDisposition.NotFound, "There is no draw to void."));
+        }
 
         return await this.WithActorAsync(_currentMemberAccessor, async actor =>
             ToActionResult(await _runner.VoidAsync(roundKey, actor, reason, Aborted)));

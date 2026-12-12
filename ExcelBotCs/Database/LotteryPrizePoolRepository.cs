@@ -1,6 +1,7 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -41,7 +42,7 @@ public class LotteryPrizePoolRepository : BaseRepository<LotteryPrize>, ILottery
     }
 
     public Task<LotteryPrize?> TryAwardAsync(string prizeId, ulong winnerDiscordId, string winnerName,
-        string roundKey, ulong? actorDiscordId, DateTime awardedAtUtc)
+        LotteryRoundKey roundKey, ulong? actorDiscordId, DateTime awardedAtUtc)
     {
         // Claim the item only while it is still in the pool: two admins assigning it at once cannot both win.
         return TryUpdateAndGetAsync(
@@ -90,7 +91,7 @@ public class LotteryPrizePoolRepository : BaseRepository<LotteryPrize>, ILottery
             .ToListAsync();
     }
 
-    public async Task<List<LotteryPrize>> GetByAwardedRoundKeyAsync(string roundKey)
+    public async Task<List<LotteryPrize>> GetByAwardedRoundKeyAsync(LotteryRoundKey roundKey)
     {
         return await Collection.Find(p => p.AwardedRoundKey == roundKey)
             .SortBy(p => p.Name)

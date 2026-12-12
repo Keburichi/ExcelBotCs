@@ -1,6 +1,7 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -81,7 +82,7 @@ public class LotteryPotLedgerRepository : BaseRepository<LotteryPotLedgerEntry>,
         }
     }
 
-    public async Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(string roundKey)
+    public async Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         return await Collection.Find(e => e.RoundKey == roundKey)
             .SortBy(e => e.DateCreated)

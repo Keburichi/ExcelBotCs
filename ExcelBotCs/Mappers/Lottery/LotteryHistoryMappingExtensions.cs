@@ -7,18 +7,18 @@ namespace ExcelBotCs.Mappers.Lottery;
 /// <summary>The member history page's DTOs (spec §5.8, §8).</summary>
 public static class LotteryHistoryMappingExtensions
 {
-    public static LotteryHistoryPage ToHistoryPage(this LotteryHistoryPageResult page)
+    public static LotteryHistoryPageResponse ToHistoryPage(this LotteryHistoryPageResult page)
     {
-        return new LotteryHistoryPage(
+        return new LotteryHistoryPageResponse(
             page.Items.Select(ToHistoryItem).ToList(),
             page.NextCursor,
-            new LotteryHistoryTotals(page.Totals.Winners, page.Totals.Draws, page.Totals.CurrentPot,
+            new LotteryHistoryTotalsDto(page.Totals.Winners, page.Totals.Draws, page.Totals.CurrentPot,
                 page.Totals.LastDrawRoundKey));
     }
 
-    public static LotteryHistoryItem ToHistoryItem(this LotteryHistoryWinnerRow item)
+    public static LotteryHistoryItemDto ToHistoryItem(this LotteryHistoryWinnerRow item)
     {
-        return new LotteryHistoryItem(
+        return new LotteryHistoryItemDto(
             item.Id,
             item.RoundKey,
             item.Date,

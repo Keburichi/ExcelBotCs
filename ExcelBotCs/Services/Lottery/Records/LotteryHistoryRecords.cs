@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Services.Lottery.Records;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace ExcelBotCs.Services.Lottery.Records;
 /// </summary>
 public sealed record LotteryHistoryWinnerRow(
     string Id,
-    string RoundKey,
+    LotteryRoundKey RoundKey,
     string Date,
     string DisplayName,
     ulong? DiscordId,
@@ -20,7 +22,7 @@ public sealed record LotteryHistoryWinnerRow(
 /// <summary>The summary numbers the history page shows above the timeline.</summary>
 /// <param name="Winners">Winner rows recorded, not draws — a shared draw has two rows.</param>
 /// <param name="Draws">Distinct rounds that recorded at least one winner.</param>
-public sealed record LotteryHistoryTotalsResult(int Winners, int Draws, long CurrentPot, string? LastDrawRoundKey);
+public sealed record LotteryHistoryTotalsResult(int Winners, int Draws, long CurrentPot, LotteryRoundKey? LastDrawRoundKey);
 
 /// <summary>The outcome of a history read: a page, or a cursor this endpoint did not issue.</summary>
 public interface ILotteryHistoryResult;

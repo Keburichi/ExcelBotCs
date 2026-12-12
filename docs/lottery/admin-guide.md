@@ -37,13 +37,14 @@ run, not paused), **Dry run**, **Paused**, **Disabled** (`Lottery:Automation:Ena
   re-opens the round and draws the date again from the guesses frozen at the first draw, so a guess placed after
   that draw counts for the next round, not this one (see **When something looks wrong**).
 - **Dry run now** — the same announcement as a real run, prefixed with `[DRY RUN]`, posted to the log channel with
-  mentions suppressed. Nothing is written: no round, entries, winners or ledger, and guesses are not flushed.
+  mentions suppressed. Nothing is written: no round, entries, winners or ledger, and guesses are not flushed. You can
+  repeat it as often as you like.
 - **Skip week** — marks the upcoming round `skipped`. No draw, no pot change, guesses carry to the next round.
 - **Pause automation** — stops the scheduler (draw *and* reminder). `Run now` stays live. This is the incident
   switch; it is a stored setting, so it survives a restart and is audited.
 - **Recovery & danger** — **Retry announcement** (only while a round is unfinished: resumes the same result without
-  re-drawing) and **Void last draw** (reverses the round's ledger entries and annotates the announcement; asks for a
-  reason, audited).
+  re-drawing) and **Void last draw** (reverses the round's ledger entries, takes its winners out of the history and
+  payouts, marks the original announcement as void and posts a follow-up; asks for a reason, audited).
 - **Needs a decision** (only when a round is stuck) — the failure badge: the round key, the failed step, the attempt
   count, the next retry and the last error. This is the same information `/health` reports as `degraded`.
 - **Needs attention** — pending payouts, prizes still in the pool, the opted-in count.
@@ -67,8 +68,9 @@ reminder** and an officer's `/lottery remind` still work.
 
 ## Pot & payouts
 
-- **Pot** — the current balance and an adjustment form (± amount, reason). A debit can never take the pot below the
-  1,000,000 Gil floor; the response says how much was actually applied. Every change is one ledger entry with an
+- **Pot** — the current balance and a form to change it: type, amount and reason. The type is **Correction** (up or
+  down), **Riddle** or **Donation** (up only), or **Other…**, where you name the type yourself; names used before are
+  suggested. A debit can never take the pot below the 1,000,000 Gil floor; the response says how much was actually applied. Every change is one ledger entry with an
   idempotency key, and the actor is recorded.
 - **Recent ledger** — newest first, paged with **Load more entries**. Every draw, correction and void appears here;
   the pot is always the newest entry's balance.
@@ -128,8 +130,9 @@ round is voided before a new one is run, and a drawn round always retries the sa
    scheduled reminder runs (the manual actions still do).
 3. **A wrong draw was completed** — **Void last draw** with a reason. The ledger is reversed and the announcement is
    annotated so nobody pays out the old result; then **Run now** draws the same date again (the round is re-opened with
-   a new attempt, and the ledger keys of the two attempts never collide). The voided draw's winner rows, including any
-   payout already marked paid, are kept on the round as its voided winners.
+   a new attempt, and the ledger keys of the two attempts never collide). The void takes the winners out of the
+   history, the last five and the payouts; they are kept on the round, and the result message names anyone already
+   marked paid.
 4. **A round is on the wrong date** — **Schedule & reminders** → **Move one round**: leave the round blank for the next
    one or type its key, pick the new local date and time, confirm. Guesses stay and the pot is untouched until the run.
    Moving onto a date that already has a round is refused with a conflict, and only a `scheduled` round can be moved.

@@ -30,6 +30,12 @@ public interface IDiscordMessageService
     Task<IUserMessage?> PostLotteryAnnouncementAsync(string message);
 
     /// <summary>
+    ///     Puts <paramref name="note" /> above the text of an announcement that was already posted, once. It pings nobody.
+    ///     Returns <c>false</c> when the channel or the message no longer exists.
+    /// </summary>
+    Task<bool> AnnotateLotteryAnnouncementAsync(string messageId, string note);
+
+    /// <summary>
     ///     Posts a dry-run announcement (already prefixed with <c>[DRY RUN]</c>) to the log channel, falling back to
     ///     the lottery channel, with every mention suppressed (spec §5.6, criterion 20).
     /// </summary>

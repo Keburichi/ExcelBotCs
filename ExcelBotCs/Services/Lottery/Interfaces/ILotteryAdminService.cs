@@ -27,12 +27,12 @@ public interface ILotteryAdminService
         ulong? actorDiscordId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Applies a signed correction, clamped by <see cref="LotteryPotMath.ApplyCorrection" /> so the pot never drops
+    ///     Applies a signed movement — a correction, a riddle or donation top-up, or a type the admin names — clamped by <see cref="LotteryPotMath.ApplyCorrection" /> so the pot never drops
     ///     below the base pot (1,000,000 Gil). The correction is always ledgered, even when it applies zero; a repeated
     ///     idempotency key replays the stored entry instead of moving the pot twice.
     /// </summary>
-    Task<LotteryCommandResult<LotteryPotCorrection>> CorrectPotAsync(long amount, string? direction, string? reason,
-        string? idempotencyKey, ulong actorDiscordId, CancellationToken cancellationToken = default);
+    Task<LotteryCommandResult<LotteryPotCorrection>> CorrectPotAsync(LotteryPotCorrectionInput input,
+        ulong actorDiscordId, CancellationToken cancellationToken = default);
 
     /// <summary>One keyset page of the ledger, newest first (spec §5.4, §8).</summary>
     Task<LotteryLedgerPageResult> GetLedgerAsync(string? cursor, int? limit,

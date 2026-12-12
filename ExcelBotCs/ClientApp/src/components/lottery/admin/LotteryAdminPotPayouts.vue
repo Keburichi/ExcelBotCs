@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { LotteryLedgerEntry, LotteryManualPotType } from '@/features/lottery/lottery.admin.types'
 import { computed, reactive } from 'vue'
 import BaseButton from '@/components/BaseButton.vue'
 import { useLotteryAdmin } from '@/composables/useLotteryAdmin'
@@ -15,9 +16,23 @@ const fieldErrors = admin.fieldErrors
 
 const draft = reactive({
   Amount: 1_000_000,
+  Type: 'correction' as LotteryManualPotType,
+  CustomType: '',
   Direction: 'increase' as 'increase' | 'decrease',
   Reason: '',
 })
+
+// A riddle or donation only ever adds Gil; the server rejects a decrease for them too.
+const increaseOnly = computed(() => draft.Type === 'riddle' || draft.Type === 'donation')
+const direction = computed(() => increaseOnly.value ? 'increase' : draft.Direction)
+
+/** Names used before, offered again so the same kind of entry keeps one spelling. */
+const knownCustomTypes = computed(() =>
+  [...new Set(ledger.value.map(entry => entry.CustomType).filter((name): name is string => !!name))])
+
+function typeLabel(entry: LotteryLedgerEntry): string {
+  return entry.CustomType ?? entry.Type
+}
 
 const pot = computed(() => status.value?.Pot ?? 0)
 const floorNote = computed(() => {
@@ -25,12 +40,12 @@ const floorNote = computed(() => {
   if (!Number.isFinite(amount) || amount <= 0)
     return ''
 
-  const signed = draft.Direction === 'increase' ? amount : -amount
+  const signed = direction.value === 'increase' ? amount : -amount
   const next = pot.value + signed
   if (next >= 1_000_000)
     return `New pot: ${formatGil(next)} Gil.`
 
-  return `Clamped at the 1,000,000 Gil floor: the correction applies ${formatGil(Math.max(0, signed + (next - 1_000_000)))} Gil of the requested ${formatGil(amount)}.`
+  return `Clamped at the 1,000,000 Gil floor: the correction applies ${formatGil(Math.max(0, pot.value - 1_000_000))} Gil of the requested ${formatGil(amount)}.`
 })
 
 async function correct() {
@@ -45,7 +60,19 @@ async function correct() {
     return
   }
 
-  const ok = await admin.correctPot(Math.round(amount), draft.Direction, draft.Reason.trim())
+  const customType = draft.Type === 'custom' ? draft.CustomType.trim() : null
+  if (customType === '') {
+    fieldErrors.value = { ...fieldErrors.value, CustomType: 'is required for a custom type.' }
+    return
+  }
+
+  const ok = await admin.correctPot({
+    Amount: Math.round(amount),
+    Direction: direction.value,
+    Type: draft.Type,
+    CustomType: customType,
+    Reason: draft.Reason.trim(),
+  })
   if (ok)
     draft.Reason = ''
 }
@@ -53,20 +80,55 @@ async function correct() {
 
 <template>
   <div class="pot-payouts">
-    <section class="card" aria-label="Pot correction">
-      <div class="card__head">
+    <section class="card card--panel" aria-label="Pot correction">
+      <div class="card__header">
         <h2 class="card__title">
           Pot
         </h2>
         <span class="pot">{{ formatGil(pot) }} Gil</span>
       </div>
       <p class="hint">
-        Corrections are ledgered and audited, and can never take the pot below 1,000,000 Gil. The weekly increment and
+        Every change is ledgered with its type and audited, and can never take the pot below 1,000,000 Gil. The weekly increment and
         the base pot are deployment config, not editable here.
       </p>
 
       <form class="correction" @submit.prevent="correct">
         <div class="field">
+          <label for="pot-type">Type</label>
+          <select id="pot-type" v-model="draft.Type">
+            <option value="correction">
+              Correction
+            </option>
+            <option value="riddle">
+              Riddle
+            </option>
+            <option value="donation">
+              Donation
+            </option>
+            <option value="custom">
+              Other…
+            </option>
+          </select>
+          <span v-if="fieldErrors.Type" class="field__error">{{ fieldErrors.Type }}</span>
+        </div>
+
+        <div v-if="draft.Type === 'custom'" class="field">
+          <label for="pot-custom-type">Type name</label>
+          <input
+            id="pot-custom-type"
+            v-model="draft.CustomType"
+            list="pot-custom-types"
+            maxlength="40"
+            placeholder="e.g. Event prize"
+            type="text"
+          >
+          <datalist id="pot-custom-types">
+            <option v-for="name in knownCustomTypes" :key="name" :value="name" />
+          </datalist>
+          <span v-if="fieldErrors.CustomType" class="field__error">{{ fieldErrors.CustomType }}</span>
+        </div>
+
+        <div v-if="!increaseOnly" class="field">
           <label for="pot-direction">Direction</label>
           <select id="pot-direction" v-model="draft.Direction">
             <option value="increase">
@@ -76,6 +138,7 @@ async function correct() {
               Decrease
             </option>
           </select>
+          <span v-if="fieldErrors.Direction" class="field__error">{{ fieldErrors.Direction }}</span>
         </div>
 
         <div class="field">
@@ -86,7 +149,7 @@ async function correct() {
 
         <div class="field field--wide">
           <label for="pot-reason">Reason</label>
-          <input id="pot-reason" v-model="draft.Reason" placeholder="e.g. Riddle top-up, donation" type="text">
+          <input id="pot-reason" v-model="draft.Reason" placeholder="e.g. who donated, which riddle" type="text">
           <span v-if="fieldErrors.Reason" class="field__error">{{ fieldErrors.Reason }}</span>
         </div>
 
@@ -94,7 +157,7 @@ async function correct() {
           <BaseButton
             state="primary"
             size="small"
-            title="Apply correction"
+            title="Apply"
             :disabled="busy"
             @clicked="correct"
           />
@@ -105,7 +168,7 @@ async function correct() {
       </p>
     </section>
 
-    <section class="card" aria-label="Recent ledger">
+    <section class="card card--panel" aria-label="Recent ledger">
       <h2 class="card__title">
         Recent ledger
       </h2>
@@ -149,7 +212,7 @@ async function correct() {
               <td class="nowrap">
                 {{ formatInstant(entry.CreatedAtUtc) }}
               </td>
-              <td>{{ entry.Type }}</td>
+              <td>{{ typeLabel(entry) }}</td>
               <td class="nowrap">
                 {{ entry.RoundKey ?? '—' }}
               </td>
@@ -190,27 +253,6 @@ async function correct() {
   gap: 1rem;
 }
 
-/* The global glass .card supplies the surface; this only sets the panel layout. */
-.card {
-  display: block;
-  padding: 1.25rem;
-}
-
-.card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.card__title {
-  margin: 0 0 0.75rem 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg);
-}
-
 .pot {
   color: var(--fg);
   font-size: 1.35rem;
@@ -218,56 +260,15 @@ async function correct() {
   font-variant-numeric: tabular-nums;
 }
 
-.hint {
-  margin: 0.5rem 0 0.75rem 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
-
 .correction {
   display: grid;
-  grid-template-columns: 10rem 12rem 1fr auto;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 0.75rem;
   align-items: end;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.field label {
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.field input,
-.field select {
-  padding: 0.45rem 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.field input:focus-visible,
-.field select:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-}
-
-.field__error {
-  color: var(--msg-error-fg);
-  font-size: 0.72rem;
-}
-
-.correction__submit {
-  padding-bottom: 0.1rem;
+.field--wide {
+  grid-column: 1 / -1;
 }
 
 .table-wrap {
@@ -326,28 +327,5 @@ async function correct() {
   margin: 0 0 0.75rem 0;
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-@media (max-width: 900px) {
-  .correction {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .field--wide {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 600px) {
-  .correction {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Phone: tighter card padding (the guideline's 480 step). */
-@media (max-width: 480px) {
-  .card {
-    padding: 0.875rem;
-  }
 }
 </style>

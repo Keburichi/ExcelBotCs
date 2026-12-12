@@ -1,6 +1,7 @@
 using System.Globalization;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery;
 
@@ -25,7 +26,7 @@ public static class LotteryReminderSchedule
             runSchedule.LocalDate(new DateTimeOffset(scheduledAt, TimeSpan.Zero)));
     }
 
-    private static LotteryReminderTarget TargetFor(LotterySchedule runSchedule, string roundKey,
+    private static LotteryReminderTarget TargetFor(LotterySchedule runSchedule, LotteryRoundKey roundKey,
         DateTime scheduledAtUtc, DateOnly localDate)
     {
         var scheduledAt = DateTime.SpecifyKind(scheduledAtUtc, DateTimeKind.Utc);

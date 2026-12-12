@@ -8,6 +8,7 @@ using ExcelBotCs.Services.API.Interfaces;
 using ExcelBotCs.Services.Discord.Interfaces;
 using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 
 namespace ExcelBotCs.Services.Lottery;
@@ -123,9 +124,31 @@ public class LotteryAnnouncementPublisher : ILotteryAnnouncementPublisher
     public async Task AnnotateVoidedAsync(LotteryRound round, string reason,
         CancellationToken cancellationToken = default)
     {
+        await AnnotateOriginalPostAsync(round);
+
         await _messages.PostInLotteryChannelAsync(
             $"⚠️ The announcement of lottery round {round.RoundKey} is void: {reason}. The pot movements of the round " +
-            $"were reversed, so do not pay out the result above. Admin page: {AdminPageUrl()}");
+            $"were reversed, so do not pay out its result. Admin page: {AdminPageUrl()}");
+    }
+
+    /// <summary>Marks the original post as void. A failure here must not keep the follow-up from telling members.</summary>
+    private async Task AnnotateOriginalPostAsync(LotteryRound round)
+    {
+        if (round.AnnouncementMessageId is not { } messageId) return;
+
+        try
+        {
+            var annotated = await _messages.AnnotateLotteryAnnouncementAsync(messageId,
+                $"{LotteryAnnouncementReconciler.VoidPrefix} This result was withdrawn; do not pay it out.");
+            if (!annotated)
+                _logger.LogWarning("The announcement {MessageId} of voided round {RoundKey} no longer exists",
+                    messageId, round.RoundKey);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "The announcement {MessageId} of voided round {RoundKey} could not be edited",
+                messageId, round.RoundKey);
+        }
     }
 
     private async Task<LotteryAssembledMessage> RenderAsync(LotteryAnnouncement announcement,
@@ -218,7 +241,7 @@ public class LotteryAnnouncementPublisher : ILotteryAnnouncementPublisher
         return simulated.Take(5).ToList();
     }
 
-    private async Task AlertInvalidTemplateAsync(string roundKey, string which, string error,
+    private async Task AlertInvalidTemplateAsync(LotteryRoundKey roundKey, string which, string error,
         CancellationToken cancellationToken)
     {
         _logger.LogWarning(

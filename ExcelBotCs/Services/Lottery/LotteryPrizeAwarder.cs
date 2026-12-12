@@ -3,6 +3,7 @@ using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Discord.Interfaces;
 using ExcelBotCs.Services.Lottery.Interfaces;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery;
 
@@ -34,7 +35,7 @@ public class LotteryPrizeAwarder : ILotteryPrizeAwarder
         return winnerCount == 1 ? await LotteryPrizePoolNames.InPoolAsync(_prizes) : [];
     }
 
-    public async Task AwardPoolToWinnerAsync(string roundKey, ulong? actorDiscordId,
+    public async Task AwardPoolToWinnerAsync(LotteryRoundKey roundKey, ulong? actorDiscordId,
         CancellationToken cancellationToken = default)
     {
         var winners = await _winners.GetByRoundKeyAsync(roundKey);
@@ -72,7 +73,7 @@ public class LotteryPrizeAwarder : ILotteryPrizeAwarder
                 awarded.Count, winner.DisplayName);
     }
 
-    public async Task<long> ReturnRoundPrizesAsync(string roundKey, CancellationToken cancellationToken = default)
+    public async Task<long> ReturnRoundPrizesAsync(LotteryRoundKey roundKey, CancellationToken cancellationToken = default)
     {
         var awarded = await _prizes.GetByAwardedRoundKeyAsync(roundKey);
         if (awarded.Count == 0) return 0;

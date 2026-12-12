@@ -78,6 +78,35 @@ public class DiscordMessageServiceDryRunTests
         _client.Verify(client => client.GetChannelAsync(LotteryChannelId), Times.AtLeastOnce);
     }
 
+    [Fact]
+    public async Task AnnotateLotteryAnnouncementAsync_PutsTheNoteAboveTheOriginalOnceAndPingsNobody()
+    {
+        const string note = "VOID";
+        var content = new string('x', DiscordConfig.MaxMessageSize);
+        var edited = new MessageProperties();
+        _posted.SetupGet(message => message.Content).Returns(() => content);
+        _posted.Setup(message => message.ModifyAsync(It.IsAny<Action<MessageProperties>>(), It.IsAny<RequestOptions>()))
+            .Callback<Action<MessageProperties>, RequestOptions>((modify, _) =>
+            {
+                modify(edited);
+                content = edited.Content.Value;
+            })
+            .Returns(Task.CompletedTask);
+        _lotteryChannel.Setup(channel =>
+                channel.GetMessageAsync(42, It.IsAny<CacheMode>(), It.IsAny<RequestOptions>()))
+            .ReturnsAsync(_posted.Object);
+        var service = Build(LogChannelId);
+
+        (await service.AnnotateLotteryAnnouncementAsync("42", note)).ShouldBeTrue();
+        (await service.AnnotateLotteryAnnouncementAsync("42", note)).ShouldBeTrue();
+
+        content.ShouldStartWith("VOID\n\nxxx");
+        content.Length.ShouldBe(DiscordConfig.MaxMessageSize);
+        AssertMentionsSuppressed(edited.AllowedMentions.Value);
+        _posted.Verify(message => message.ModifyAsync(It.IsAny<Action<MessageProperties>>(),
+            It.IsAny<RequestOptions>()), Times.Once);
+    }
+
     /// <summary>
     ///     <c>AllowedMentions.None</c> is Discord.Net's "no parse flags and no ids" value: with
     ///     <see cref="AllowedMentionTypes" /> unset only the ids in <c>UserIds</c>/<c>RoleIds</c> may ping, and both

@@ -1,5 +1,6 @@
 using ExcelBotCs.Database;
 using ExcelBotCs.Models.Database;
+using ExcelBotCs.Utilities;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace ExcelBotCs.Modules.Lottery;
@@ -15,7 +16,7 @@ public class LotteryPrize : BaseEntity
     public LotteryPrizePoolStatus Status { get; set; } = LotteryPrizePoolStatus.InPool;
     public ulong? AwardedToDiscordId { get; set; }
     public string? AwardedToName { get; set; }
-    public string? AwardedRoundKey { get; set; }
+    public LotteryRoundKey? AwardedRoundKey { get; set; }
     public ulong? AwardedByDiscordId { get; set; }
     public DateTime? AwardedAt { get; set; }
     public ulong? AddedByDiscordId { get; set; }

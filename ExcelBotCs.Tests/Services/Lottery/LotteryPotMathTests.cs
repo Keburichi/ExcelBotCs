@@ -1,5 +1,6 @@
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -130,27 +131,27 @@ public class LotteryPotMathTests
     [Fact]
     public void LedgerKeys_AreDeterministicPerRoundAndStep()
     {
-        LotteryPotLedgerKeys.WeeklyIncrement("2026-11-10").ShouldBe("2026-11-10:weekly_increment");
-        LotteryPotLedgerKeys.Payout("2026-11-10").ShouldBe("2026-11-10:payout");
-        LotteryPotLedgerKeys.Reset("2026-11-10").ShouldBe("2026-11-10:reset");
-        LotteryPotLedgerKeys.VoidReversal("2026-11-10", LotteryPotLedgerType.Payout).ShouldBe("2026-11-10:void:payout");
+        LotteryPotLedgerKeys.WeeklyIncrement(Key("2026-11-10")).ShouldBe("2026-11-10:weekly_increment");
+        LotteryPotLedgerKeys.Payout(Key("2026-11-10")).ShouldBe("2026-11-10:payout");
+        LotteryPotLedgerKeys.Reset(Key("2026-11-10")).ShouldBe("2026-11-10:reset");
+        LotteryPotLedgerKeys.VoidReversal(Key("2026-11-10"), LotteryPotLedgerType.Payout).ShouldBe("2026-11-10:void:payout");
     }
 
     [Fact]
     public void LedgerKeys_AreAttemptScopedFromTheFirstReRun()
     {
         // The first run keeps the plain keys (the shape the existing ledger already uses).
-        LotteryPotLedgerKeys.Payout("2026-11-10", 0).ShouldBe("2026-11-10:payout");
-        LotteryPotLedgerKeys.Reset("2026-11-10", 0).ShouldBe("2026-11-10:reset");
-        LotteryPotLedgerKeys.WeeklyIncrement("2026-11-10", 0).ShouldBe("2026-11-10:weekly_increment");
-        LotteryPotLedgerKeys.VoidReversal("2026-11-10", LotteryPotLedgerType.Payout, 0).ShouldBe("2026-11-10:void:payout");
+        LotteryPotLedgerKeys.Payout(Key("2026-11-10"), 0).ShouldBe("2026-11-10:payout");
+        LotteryPotLedgerKeys.Reset(Key("2026-11-10"), 0).ShouldBe("2026-11-10:reset");
+        LotteryPotLedgerKeys.WeeklyIncrement(Key("2026-11-10"), 0).ShouldBe("2026-11-10:weekly_increment");
+        LotteryPotLedgerKeys.VoidReversal(Key("2026-11-10"), LotteryPotLedgerType.Payout, 0).ShouldBe("2026-11-10:void:payout");
 
         // A re-run after a void suffixes every key, reversal keys included, so nothing collides with attempt 0.
-        LotteryPotLedgerKeys.Payout("2026-11-10", 1).ShouldBe("2026-11-10:payout:1");
-        LotteryPotLedgerKeys.Reset("2026-11-10", 1).ShouldBe("2026-11-10:reset:1");
-        LotteryPotLedgerKeys.WeeklyIncrement("2026-11-10", 1).ShouldBe("2026-11-10:weekly_increment:1");
-        LotteryPotLedgerKeys.VoidReversal("2026-11-10", LotteryPotLedgerType.Payout, 1).ShouldBe("2026-11-10:void:payout:1");
-        LotteryPotLedgerKeys.Payout("2026-11-10", 2).ShouldBe("2026-11-10:payout:2");
+        LotteryPotLedgerKeys.Payout(Key("2026-11-10"), 1).ShouldBe("2026-11-10:payout:1");
+        LotteryPotLedgerKeys.Reset(Key("2026-11-10"), 1).ShouldBe("2026-11-10:reset:1");
+        LotteryPotLedgerKeys.WeeklyIncrement(Key("2026-11-10"), 1).ShouldBe("2026-11-10:weekly_increment:1");
+        LotteryPotLedgerKeys.VoidReversal(Key("2026-11-10"), LotteryPotLedgerType.Payout, 1).ShouldBe("2026-11-10:void:payout:1");
+        LotteryPotLedgerKeys.Payout(Key("2026-11-10"), 2).ShouldBe("2026-11-10:payout:2");
     }
 
     [Fact]

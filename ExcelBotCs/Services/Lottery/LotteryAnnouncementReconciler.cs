@@ -25,6 +25,9 @@ public static class LotteryAnnouncementReconciler
     /// <summary>The prefix a dry-run preview is posted with; such a message is never a real announcement.</summary>
     public const string DryRunPrefix = "[DRY RUN]";
 
+    /// <summary>What a voided announcement starts with after its annotation; it is not the post of a re-run.</summary>
+    public const string VoidPrefix = "⚠️ **VOID**";
+
     private const string HistoryMarker = "Full history: ";
 
     public static bool IsThisRoundsPost(DiscordChannelMessage message, LotteryRound round, string renderedContent)
@@ -36,6 +39,9 @@ public static class LotteryAnnouncementReconciler
 
         // A dry run lives in the log channel; even if one leaked into the lottery channel it must never be adopted.
         if (message.Content.TrimStart().StartsWith(DryRunPrefix, StringComparison.Ordinal)) return false;
+
+        // The voided attempt's post stays in the channel; a quick re-run must post its own announcement.
+        if (message.Content.StartsWith(VoidPrefix, StringComparison.Ordinal)) return false;
 
         if (!IsInsidePostingWindow(message.CreatedAt, round)) return false;
 

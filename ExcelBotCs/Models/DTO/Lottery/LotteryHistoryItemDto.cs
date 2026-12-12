@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Models.DTO.Lottery;
 
 /// <summary>
@@ -6,9 +8,9 @@ namespace ExcelBotCs.Models.DTO.Lottery;
 ///     JavaScript number represents exactly, and <see cref="AvatarUrl" /> is present only when the winner is still a
 ///     member. Payout status is admin-only and intentionally absent.
 /// </summary>
-public sealed record LotteryHistoryItem(
+public sealed record LotteryHistoryItemDto(
     string Id,
-    string RoundKey,
+    LotteryRoundKey RoundKey,
     string Date,
     string DisplayName,
     string? DiscordId,

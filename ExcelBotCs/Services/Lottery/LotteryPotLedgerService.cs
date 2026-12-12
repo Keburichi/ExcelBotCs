@@ -1,6 +1,7 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery.Interfaces;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery;
 
@@ -32,13 +33,13 @@ public class LotteryPotLedgerService : ILotteryPotLedgerService
         return await _ledger.GetByIdempotencyKeyAsync(idempotencyKey);
     }
 
-    public async Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(string roundKey,
+    public async Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(LotteryRoundKey roundKey,
         CancellationToken cancellationToken = default)
     {
         return await _ledger.GetByRoundKeyAsync(roundKey);
     }
 
-    public Task<LotteryPotLedgerEntry> AppendAsync(string? roundKey, LotteryPotLedgerType type, long amount,
+    public Task<LotteryPotLedgerEntry> AppendAsync(LotteryRoundKey? roundKey, LotteryPotLedgerType type, long amount,
         long balanceAfter, string reason, ulong? actorDiscordId, string idempotencyKey,
         CancellationToken cancellationToken = default)
     {
@@ -53,7 +54,7 @@ public class LotteryPotLedgerService : ILotteryPotLedgerService
             });
     }
 
-    public Task<LotteryPotLedgerEntry> AppendAsync(string? roundKey, LotteryPotLedgerType type,
+    public Task<LotteryPotLedgerEntry> AppendAsync(LotteryRoundKey? roundKey, LotteryPotLedgerType type,
         Func<long, LotteryPotChange> changeForBalance, long basePot, ulong? actorDiscordId, string idempotencyKey,
         CancellationToken cancellationToken = default)
     {
@@ -63,10 +64,11 @@ public class LotteryPotLedgerService : ILotteryPotLedgerService
             entry.Amount = change.Amount;
             entry.BalanceAfter = balance + change.Amount;
             entry.Reason = change.Reason;
+            entry.CustomType = change.CustomType;
         });
     }
 
-    private async Task<LotteryPotLedgerEntry> AppendChainedAsync(string? roundKey, LotteryPotLedgerType type,
+    private async Task<LotteryPotLedgerEntry> AppendChainedAsync(LotteryRoundKey? roundKey, LotteryPotLedgerType type,
         ulong? actorDiscordId, string idempotencyKey, long emptyLedgerBalance,
         Action<LotteryPotLedgerEntry, long> applyBalance)
     {

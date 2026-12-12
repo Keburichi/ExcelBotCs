@@ -1,4 +1,5 @@
 using ExcelBotCs.Models.Database;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Modules.Lottery;
 
@@ -29,5 +30,5 @@ public class LotterySettings : BaseEntity
     ///     planner would see that date as a missed slot and draw it live after the promotion (§12 step 7: "the first live
     ///     run is the next scheduled round"). Written only by the dry-run tick; never by the manual dry run.
     /// </summary>
-    public string? LastDryRunRoundKey { get; set; }
+    public LotteryRoundKey? LastDryRunRoundKey { get; set; }
 }

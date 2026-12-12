@@ -80,25 +80,25 @@ public static class LotteryPotLedgerKeys
     }
 
     /// <summary>The +increment entry of a round without a winner.</summary>
-    public static string WeeklyIncrement(string roundKey, int attempt = 0)
+    public static string WeeklyIncrement(LotteryRoundKey roundKey, int attempt = 0)
     {
         return Scoped($"{roundKey}:weekly_increment", attempt);
     }
 
     /// <summary>The −pot prize debit of a winning round.</summary>
-    public static string Payout(string roundKey, int attempt = 0)
+    public static string Payout(LotteryRoundKey roundKey, int attempt = 0)
     {
         return Scoped($"{roundKey}:payout", attempt);
     }
 
     /// <summary>The +base-pot entry that returns the pot to its floor after a win.</summary>
-    public static string Reset(string roundKey, int attempt = 0)
+    public static string Reset(LotteryRoundKey roundKey, int attempt = 0)
     {
         return Scoped($"{roundKey}:reset", attempt);
     }
 
     /// <summary>The compensating correction that reverses one of the round's own ledger entries when it is voided.</summary>
-    public static string VoidReversal(string roundKey, LotteryPotLedgerType originalType, int attempt = 0)
+    public static string VoidReversal(LotteryRoundKey roundKey, LotteryPotLedgerType originalType, int attempt = 0)
     {
         return Scoped($"{roundKey}:void:{originalType.ToWireValue()}", attempt);
     }

@@ -1,5 +1,6 @@
 using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Tests.Utils;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -33,7 +34,7 @@ public class LotteryScheduleTests
         var slot = schedule.NextSlotAfter(Utc("2026-11-10T18:59:00"));
 
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-11-10T19:00:00"));
-        slot.RoundKey.ShouldBe("2026-11-10");
+        slot.RoundKey.ShouldBe(Key("2026-11-10"));
         slot.LocalDate.ShouldBe(new DateOnly(2026, 11, 10));
     }
 
@@ -45,7 +46,7 @@ public class LotteryScheduleTests
         var slot = schedule.NextSlotAfter(Utc("2026-11-10T19:00:00"));
 
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-11-17T19:00:00"));
-        slot.RoundKey.ShouldBe("2026-11-17");
+        slot.RoundKey.ShouldBe(Key("2026-11-17"));
     }
 
     [Fact]
@@ -55,7 +56,7 @@ public class LotteryScheduleTests
 
         var slot = schedule.NextSlotAfter(Utc("2026-11-10T21:30:00"));
 
-        slot.RoundKey.ShouldBe("2026-11-17");
+        slot.RoundKey.ShouldBe(Key("2026-11-17"));
     }
 
     [Fact]
@@ -66,7 +67,7 @@ public class LotteryScheduleTests
         var slot = schedule.MostRecentDueSlot(Utc("2026-11-10T18:59:00"));
 
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-11-03T19:00:00"));
-        slot.RoundKey.ShouldBe("2026-11-03");
+        slot.RoundKey.ShouldBe(Key("2026-11-03"));
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public class LotteryScheduleTests
         var slot = schedule.MostRecentDueSlot(Utc("2026-11-10T19:00:00"));
 
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-11-10T19:00:00"));
-        slot.RoundKey.ShouldBe("2026-11-10");
+        slot.RoundKey.ShouldBe(Key("2026-11-10"));
     }
 
     [Fact]
@@ -86,10 +87,10 @@ public class LotteryScheduleTests
         var schedule = LotterySchedule.Create("Tuesday", "23:30", "Europe/Berlin");
 
         // 22:30 UTC on 10 November is 23:30 in Berlin, still the 10th locally.
-        schedule.RoundKeyFor(Utc("2026-11-10T22:30:00")).ShouldBe("2026-11-10");
+        schedule.RoundKeyFor(Utc("2026-11-10T22:30:00")).ShouldBe(Key("2026-11-10"));
 
         // 23:30 UTC is 00:30 on the 11th in Berlin, so it belongs to the next local date.
-        schedule.RoundKeyFor(Utc("2026-11-10T23:30:00")).ShouldBe("2026-11-11");
+        schedule.RoundKeyFor(Utc("2026-11-10T23:30:00")).ShouldBe(Key("2026-11-11"));
     }
 
     [Fact]
@@ -102,7 +103,7 @@ public class LotteryScheduleTests
 
         // CEST (UTC+2): 20:00 local is 18:00 UTC, one hour earlier than the winter slot.
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-03-31T18:00:00"));
-        slot.RoundKey.ShouldBe("2026-03-31");
+        slot.RoundKey.ShouldBe(Key("2026-03-31"));
     }
 
     [Fact]
@@ -115,7 +116,7 @@ public class LotteryScheduleTests
 
         // CET (UTC+1): 20:00 local is 19:00 UTC again.
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-10-27T19:00:00"));
-        slot.RoundKey.ShouldBe("2026-10-27");
+        slot.RoundKey.ShouldBe(Key("2026-10-27"));
     }
 
     [Fact]
@@ -137,7 +138,7 @@ public class LotteryScheduleTests
 
         // 02:30 does not exist that morning; the run happens at 03:30 CEST = 01:30 UTC on the same local date.
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-03-29T01:30:00"));
-        slot.RoundKey.ShouldBe("2026-03-29");
+        slot.RoundKey.ShouldBe(Key("2026-03-29"));
     }
 
     [Fact]
@@ -149,7 +150,7 @@ public class LotteryScheduleTests
 
         // 02:30 happens twice; the first occurrence is 00:30 UTC (CEST).
         slot.ScheduledAtUtc.ShouldBe(UtcTime("2026-10-25T00:30:00"));
-        slot.RoundKey.ShouldBe("2026-10-25");
+        slot.RoundKey.ShouldBe(Key("2026-10-25"));
     }
 
     [Fact]
@@ -160,7 +161,7 @@ public class LotteryScheduleTests
 
         var slots = schedule.SlotsBefore(due, 3);
 
-        slots.Select(slot => slot.RoundKey).ShouldBe(["2026-11-03", "2026-10-27", "2026-10-20"]);
+        slots.Select(slot => slot.RoundKey).ShouldBe([Key("2026-11-03"), Key("2026-10-27"), Key("2026-10-20")]);
     }
 
     [Fact]
@@ -172,7 +173,7 @@ public class LotteryScheduleTests
         var slots = schedule.SlotsBefore(due, 6);
 
         slots.Select(slot => slot.RoundKey)
-            .ShouldBe(["2026-10-27", "2026-10-20", "2026-10-13", "2026-10-06", "2026-09-29", "2026-09-22"]);
+            .ShouldBe([Key("2026-10-27"), Key("2026-10-20"), Key("2026-10-13"), Key("2026-10-06"), Key("2026-09-29"), Key("2026-09-22")]);
         slots[0].ScheduledAtUtc.ShouldBe(UtcTime("2026-10-27T19:00:00"));
         slots[1].ScheduledAtUtc.ShouldBe(UtcTime("2026-10-20T18:00:00"));
     }
@@ -187,6 +188,6 @@ public class LotteryScheduleTests
         schedule.RunDay.ShouldBe(DayOfWeek.Wednesday);
         schedule.RunTime.ShouldBe(new TimeOnly(19, 15));
         schedule.TimezoneId.ShouldBe("Europe/Berlin");
-        schedule.NextSlotAfter(Utc("2026-11-10T12:00:00")).RoundKey.ShouldBe("2026-11-11");
+        schedule.NextSlotAfter(Utc("2026-11-10T12:00:00")).RoundKey.ShouldBe(Key("2026-11-11"));
     }
 }

@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -306,7 +307,7 @@ public class LotteryReminderServiceTests : MongoDbTest
     {
         await _rounds.CreateAsync(new LotteryRound
         {
-            RoundKey = NextRoundKey,
+            RoundKey = Key(NextRoundKey),
             ScheduledAt = TestInstants.UtcTime("2026-11-10T19:00:00"),
             Status = LotteryRoundStatus.Skipped
         });
@@ -350,7 +351,7 @@ public class LotteryReminderServiceTests : MongoDbTest
         var outcome = await _service.TickAsync();
 
         outcome.Disposition.ShouldBe(LotteryReminderDisposition.Sent);
-        outcome.RoundKey.ShouldBe(NextRoundKey);
+        outcome.RoundKey.ShouldBe(Key(NextRoundKey));
         outcome.Recipients.ShouldBe(2);
 
         var post = _posted.ShouldHaveSingleItem();
@@ -583,7 +584,7 @@ public class LotteryReminderServiceTests : MongoDbTest
         await SeedTwoRecipientsAsync();
         await _rounds.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-11-11",
+            RoundKey = Key("2026-11-11"),
             // Wednesday 20:30 Europe/Berlin (CET, +1).
             ScheduledAt = TestInstants.UtcTime("2026-11-11T19:30:00"),
             Status = LotteryRoundStatus.Scheduled
@@ -651,7 +652,7 @@ public class LotteryReminderServiceTests : MongoDbTest
         exhausted.Disposition.ShouldBe(LotteryReminderDisposition.Failed);
         _postAttempts.ShouldBe(3);
         var alert = _alerts.Alerts.ShouldHaveSingleItem();
-        alert.RoundKey.ShouldBe(NextRoundKey);
+        alert.RoundKey.ShouldBe(Key(NextRoundKey));
         alert.Attempts.ShouldBe(3);
         alert.NeedsAdmin.ShouldBeTrue();
         alert.Title.ShouldContain("reminder");

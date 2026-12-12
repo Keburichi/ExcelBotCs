@@ -6,6 +6,7 @@ using ExcelBotCs.Services.Lottery.Records;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.HealthChecks;
 
@@ -53,7 +54,7 @@ public class LotteryHealthCheckTests
         // and why, and the aggregation (covered by the endpoint tests) keeps the container healthy.
         var pending = new LotteryRound
         {
-            RoundKey = "2026-11-10",
+            RoundKey = Key("2026-11-10"),
             Status = LotteryRoundStatus.Drawn,
             FailedStep = LotteryFailedStep.Announcement,
             Attempts = 3,
@@ -114,7 +115,7 @@ public class LotteryHealthCheckTests
         // The other half of the accepted rule: a pending or failed round degrades the detail in every rollout state.
         var pending = new LotteryRound
         {
-            RoundKey = "2026-11-10",
+            RoundKey = Key("2026-11-10"),
             Status = LotteryRoundStatus.Failed,
             FailedStep = LotteryFailedStep.Draw,
             Attempts = 5
@@ -210,7 +211,7 @@ public class LotteryHealthCheckTests
     {
         var pending = new LotteryRound
         {
-            RoundKey = "2026-11-10",
+            RoundKey = Key("2026-11-10"),
             Status = LotteryRoundStatus.Failed,
             FailedStep = LotteryFailedStep.Draw,
             Attempts = 5
@@ -264,7 +265,7 @@ public class LotteryHealthCheckTests
         string? lastError = null)
     {
         return new LotteryStatusSnapshot(kind, schedulerEnabled, 1_000_000, null, pendingRound, NextRun,
-            "2026-11-17", lastError);
+            Key("2026-11-17"), lastError);
     }
 
     /// <summary>A startup check that never answers, so the service keeps <c>Result == null</c> like a slow start.</summary>

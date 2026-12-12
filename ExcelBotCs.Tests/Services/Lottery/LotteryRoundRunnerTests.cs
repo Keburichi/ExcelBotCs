@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -154,10 +155,10 @@ public class LotteryRoundRunnerTests : MongoDbTest
         round.RunAt.ShouldNotBeNull();
 
         // The guess set is frozen into lottery_entries before the number is chosen.
-        var entries = await _entries.GetByRoundKeyAsync("2026-11-10");
+        var entries = await _entries.GetByRoundKeyAsync(Key("2026-11-10"));
         entries.Count.ShouldBe(2);
 
-        var winner = (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
+        var winner = (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem();
         winner.DiscordId.ShouldBe(winnerId);
         winner.DisplayName.ShouldBe("Member 7001");
         winner.Guess.ShouldBe(50);
@@ -193,7 +194,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         round!.Status.ShouldBe(LotteryRoundStatus.Completed);
         round.PotBefore.ShouldBe(BasePot);
         round.PotAfter.ShouldBe(BasePot + Increment);
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldBeEmpty();
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldBeEmpty();
 
         await AssertLedgerAsync("2026-11-10", Increment, [LotteryPotLedgerType.WeeklyIncrement]);
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot + Increment);
@@ -214,7 +215,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var round = await ReadRoundAsync("2026-11-10");
         round!.WinningNumber.ShouldBe(42);
         round.Status.ShouldBe(LotteryRoundStatus.Completed);
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldBeEmpty();
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldBeEmpty();
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot + Increment);
     }
 
@@ -234,7 +235,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         _publisher.Published.Count.ShouldBe(1);
 
         var rounds = await _rounds.GetLatestAsync(10);
-        rounds.Count(round => round.RoundKey == "2026-11-10").ShouldBe(1);
+        rounds.Count(round => round.RoundKey == Key("2026-11-10")).ShouldBe(1);
     }
 
     [Fact]
@@ -254,7 +255,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         await _runner.TickAsync();
 
-        var winners = await _winners.GetByRoundKeyAsync("2026-11-10");
+        var winners = await _winners.GetByRoundKeyAsync(Key("2026-11-10"));
         winners.Count.ShouldBe(2);
         winners.Single(winner => winner.DiscordId == earlyId).GilPrize.ShouldBe(500_001);
         winners.Single(winner => winner.DiscordId == lateId).GilPrize.ShouldBe(500_000);
@@ -285,7 +286,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         await _runner.TickAsync();
 
-        var winner = (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
+        var winner = (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem();
         winner.DisplayName.ShouldBe("Gone Member");
         winner.PayoutStatus.ShouldBe(LotteryPayoutStatus.Pending);
     }
@@ -334,7 +335,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         results.Count(result => result.Disposition != LotteryRunDisposition.Ran).ShouldBe(1);
         _numbers.Draws.ShouldBe(1);
         (await _rounds.GetAsync()).ShouldHaveSingleItem();
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem();
     }
 
     [Fact]
@@ -357,7 +358,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var result = await _runner.TickAsync();
 
         result.Action.ShouldBe(LotteryTickAction.Blocked);
-        (await _rounds.GetByRoundKeyAsync("2026-11-10")).ShouldBeNull();
+        (await _rounds.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldBeNull();
     }
 
     [Fact]
@@ -371,7 +372,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         round.ClaimedAt = TestInstants.UtcTime("2026-11-09T19:00:00");
         await _rounds.UpsertAsync(round);
 
-        await _entries.AddIfMissingAsync(new LotteryEntry { RoundKey = "2026-11-10", DiscordId = 7001UL, Number = 50 });
+        await _entries.AddIfMissingAsync(new LotteryEntry { RoundKey = Key("2026-11-10"), DiscordId = 7001UL, Number = 50 });
 
         var result = await _runner.TickAsync();
 
@@ -380,7 +381,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var resumed = await ReadRoundAsync("2026-11-10");
         resumed!.Status.ShouldBe(LotteryRoundStatus.Completed);
         resumed.WinningNumber.ShouldBe(50);
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem();
     }
 
     #endregion
@@ -400,14 +401,14 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         var skipped = (await _rounds.GetByStatusAsync(LotteryRoundStatus.Skipped))
             .Select(round => round.RoundKey).OrderBy(key => key).ToList();
-        skipped.ShouldBe(["2026-10-20", "2026-10-27"]);
+        skipped.ShouldBe([Key("2026-10-20"), Key("2026-10-27")]);
 
         var ran = await ReadRoundAsync("2026-11-03");
         ran!.Status.ShouldBe(LotteryRoundStatus.Completed);
 
         // Skipped dates never grow the pot: only the one completed no-win draw did.
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot + Increment);
-        var increments = (await _ledger.GetByRoundKeyAsync("2026-11-03"))
+        var increments = (await _ledger.GetByRoundKeyAsync(Key("2026-11-03")))
             .Count(entry => entry.Type == LotteryPotLedgerType.WeeklyIncrement);
         increments.ShouldBe(1);
     }
@@ -540,8 +541,8 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         resumed.Action.ShouldBe(LotteryRunDisposition.Ran);
         _numbers.Draws.ShouldBe(1);
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
-        (await _ledger.GetByRoundKeyAsync("2026-11-10")).Count(entry =>
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem();
+        (await _ledger.GetByRoundKeyAsync(Key("2026-11-10"))).Count(entry =>
             entry.Type == LotteryPotLedgerType.Payout).ShouldBe(1);
         _publisher.Published.ShouldHaveSingleItem();
         (await ReadRoundAsync("2026-11-10"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
@@ -570,7 +571,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         // Exactly one needs-admin alert for the terminal state, carrying what an admin needs to act on.
         var alert = _alerts.Alerts.ShouldHaveSingleItem();
-        alert.RoundKey.ShouldBe("2026-11-10");
+        alert.RoundKey.ShouldBe(Key("2026-11-10"));
         alert.FailedStep.ShouldBe(LotteryFailedStep.Announcement);
         alert.Error.ShouldNotBeNullOrWhiteSpace();
         alert.Attempts.ShouldBeGreaterThan(0);
@@ -623,7 +624,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         (await _runner.RetryAsync(9001UL)).Disposition.ShouldBe(LotteryRunDisposition.Ran);
 
         (await ReadRoundAsync("2026-11-10"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
-        (await _entries.GetByRoundKeyAsync("2026-11-10")).Select(entry => entry.DiscordId).ShouldBe([7001UL]);
+        (await _entries.GetByRoundKeyAsync(Key("2026-11-10"))).Select(entry => entry.DiscordId).ShouldBe([7001UL]);
         var remaining = await _guesses.GetAsync();
         remaining.ShouldHaveSingleItem().DiscordId.ShouldBe(7002UL);
     }
@@ -653,7 +654,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         // One alert, at the end of the backoff, and it pings because the round is terminal.
         var alert = _alerts.Alerts.ShouldHaveSingleItem();
-        alert.RoundKey.ShouldBe("2026-11-10");
+        alert.RoundKey.ShouldBe(Key("2026-11-10"));
         alert.FailedStep.ShouldBe(LotteryFailedStep.Draw);
         alert.Attempts.ShouldBe(6);
         alert.NextRetryAt.ShouldBeNull();
@@ -742,7 +743,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var result = await _runner.TickAsync();
 
         result.Action.ShouldBe(LotteryRunDisposition.Ran);
-        (await _rounds.GetByRoundKeyAsync("2026-11-10"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+        (await _rounds.GetByRoundKeyAsync(Key("2026-11-10")))!.Status.ShouldBe(LotteryRoundStatus.Completed);
     }
 
     [Fact]
@@ -774,8 +775,8 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         // criterion 20, the whole contract: no round, no frozen entries, no winners, no ledger movement, no pot change
         // and no guess flush. The preview is the only effect.
-        (await _rounds.GetByRoundKeyAsync("2026-11-10")).ShouldBeNull();
-        (await _entries.GetByRoundKeyAsync("2026-11-10")).ShouldBeEmpty();
+        (await _rounds.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldBeNull();
+        (await _entries.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldBeEmpty();
         (await _ledger.GetLatestAsync(10)).ShouldBeEmpty();
         (await _winners.GetAsync()).ShouldBeEmpty();
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot);
@@ -783,7 +784,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         (await _extraGuesses.GetAsync()).ShouldHaveSingleItem();
 
         // The preview describes the round that would have run: the simulated winner and the pot afterwards.
-        _publisher.Published[0].Round.RoundKey.ShouldBe("2026-11-10");
+        _publisher.Published[0].Round.RoundKey.ShouldBe(Key("2026-11-10"));
         _publisher.Published[0].Winners.ShouldHaveSingleItem();
         _publisher.Published[0].Winners[0].DiscordId.ShouldBe(7001UL);
         _publisher.Published[0].PotAfter.ShouldBe(BasePot);
@@ -857,7 +858,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         // The scheduler is off: nothing was drawn, scheduled, flushed or posted.
         tick.Action.ShouldBe(LotteryTickAction.Disabled);
         _numbers.Draws.ShouldBe(0);
-        (await _rounds.GetAsync()).ShouldHaveSingleItem().RoundKey.ShouldBe("2026-11-03");
+        (await _rounds.GetAsync()).ShouldHaveSingleItem().RoundKey.ShouldBe(Key("2026-11-03"));
         (await _winners.GetAsync()).ShouldHaveSingleItem().DisplayName.ShouldBe("Historical Winner");
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot + Increment);
         (await _guesses.GetAsync()).ShouldHaveSingleItem();
@@ -867,12 +868,12 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var manual = await _runner.RunNowAsync(9001UL);
 
         manual.Disposition.ShouldBe(LotteryRunDisposition.Ran);
-        (await _rounds.GetByRoundKeyAsync("2026-11-10"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+        (await _rounds.GetByRoundKeyAsync(Key("2026-11-10")))!.Status.ShouldBe(LotteryRoundStatus.Completed);
         _publisher.Published.ShouldHaveSingleItem();
         _publisher.Published[0].DryRun.ShouldBeFalse();
 
         // Rollback deletes nothing: the pre-existing round, historical winner and pot entry are still there.
-        (await _rounds.GetByRoundKeyAsync("2026-11-03"))!.Status.ShouldBe(LotteryRoundStatus.Completed);
+        (await _rounds.GetByRoundKeyAsync(Key("2026-11-03")))!.Status.ShouldBe(LotteryRoundStatus.Completed);
         (await _winners.GetAsync()).ShouldContain(winner => winner.DisplayName == "Historical Winner");
         (await _ledger.GetByIdempotencyKeyAsync("test:rollback-seed")).ShouldNotBeNull();
     }
@@ -889,7 +890,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         _numbers.DefaultNumber = 50;
         await _runner.TickAsync();
 
-        var result = await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn");
+        var result = await _runner.VoidAsync(Key("2026-11-10"), 9001UL, "wrong number drawn");
 
         result.Disposition.ShouldBe(LotteryRunDisposition.Voided);
 
@@ -926,11 +927,11 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         await _runner.TickAsync();
 
-        var winner = (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
+        var winner = (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem();
         winner.BonusItems.ShouldBe(["Chaotic Mount", "Glamour Set"], ignoreOrder: true);
         (await _prizes.GetInPoolAsync()).ShouldBeEmpty();
 
-        var awarded = await _prizes.GetByAwardedRoundKeyAsync("2026-11-10");
+        var awarded = await _prizes.GetByAwardedRoundKeyAsync(Key("2026-11-10"));
         awarded.Count.ShouldBe(2);
         awarded.ShouldAllBe(prize => prize.AwardedToDiscordId == 7001UL && prize.AwardedByDiscordId == null);
 
@@ -962,7 +963,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
         await _runner.TickAsync();
 
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldAllBe(winner => winner.BonusItems.Length == 0);
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldAllBe(winner => winner.BonusItems.Length == 0);
         (await _prizes.GetInPoolAsync()).ShouldHaveSingleItem();
         _messages.Verify(messages => messages.PostInLogChannelAsync(
             It.Is<string>(text => text.Contains("2 winners") && text.Contains("assign", StringComparison.OrdinalIgnoreCase))),
@@ -980,7 +981,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         _numbers.DefaultNumber = 50;
         await _runner.TickAsync();
 
-        await _awarder.AwardPoolToWinnerAsync("2026-11-10", null);
+        await _awarder.AwardPoolToWinnerAsync(Key("2026-11-10"), null);
 
         _messages.Verify(messages => messages.PostInLogChannelAsync(It.IsAny<string>()), Times.Once);
     }
@@ -994,11 +995,69 @@ public class LotteryRoundRunnerTests : MongoDbTest
         _numbers.DefaultNumber = 50;
         await _runner.TickAsync();
 
-        var result = await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn");
+        var result = await _runner.VoidAsync(Key("2026-11-10"), 9001UL, "wrong number drawn");
 
         result.Message.ShouldContain("1 prize item(s) went back to the pool");
         (await _prizes.GetInPoolAsync()).ShouldHaveSingleItem().Name.ShouldBe("Chaotic Mount");
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem().BonusItems.ShouldBeEmpty();
+
+        // The winner leaves the live rows, so history, last five and payouts no longer show it; the round keeps it.
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldBeEmpty();
+        (await _winners.GetLatestAsync(5)).ShouldBeEmpty();
+        var archived = (await ReadRoundAsync("2026-11-10"))!.VoidedWinners.ShouldHaveSingleItem();
+        archived.Winner.DiscordId.ShouldBe(7001UL);
+        archived.Winner.BonusItems.ShouldBe(["Chaotic Mount"]);
+    }
+
+    [Fact]
+    public async Task RescheduleAsync_ToAnEarlierDate_DrawsOnlyOnceThatWeek()
+    {
+        await SeedCompletedRoundAsync("2026-11-03");
+        _time.Set(TestInstants.Utc("2026-11-08T12:00:00"));
+        await _runner.RescheduleAsync(TestInstants.UtcTime("2026-11-09T19:00:00"), 9001UL, "2026-11-10");
+
+        _time.Set(TestInstants.Utc("2026-11-09T19:00:00"));
+        (await _runner.TickAsync()).Round!.RoundKey.ShouldBe(Key("2026-11-09"));
+
+        // Between the moved draw and its old date, every "next round" already means the following week.
+        (await _runner.GetStatusAsync()).NextRoundKey.ShouldBe(Key("2026-11-17"));
+
+        // The regular Tuesday belongs to the round that already ran on Monday.
+        _time.Set(TestInstants.Utc("2026-11-10T19:05:00"));
+        (await _runner.TickAsync()).Action.ShouldBe(LotteryTickAction.Nothing);
+        (await _runner.RunNowAsync(9001UL)).Disposition.ShouldBe(LotteryRunDisposition.AlreadyRun);
+        _numbers.Draws.ShouldBe(1);
+
+        // Next week runs normally and does not record the moved date as missed.
+        _time.Set(TestInstants.Utc("2026-11-17T19:00:00"));
+        (await _runner.TickAsync()).Round!.RoundKey.ShouldBe(Key("2026-11-17"));
+        (await ReadRoundAsync("2026-11-10")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task RescheduleAsync_ToALaterDate_SkipAndRunNowActOnTheMovedRound()
+    {
+        await SeedCompletedRoundAsync("2026-11-03");
+        _time.Set(TestInstants.Utc("2026-11-08T12:00:00"));
+        await _runner.RescheduleAsync(TestInstants.UtcTime("2026-11-12T19:00:00"), 9001UL, "2026-11-10");
+
+        _time.Set(TestInstants.Utc("2026-11-11T12:00:00"));
+        (await _runner.GetStatusAsync()).NextRoundKey.ShouldBe(Key("2026-11-12"));
+        (await _runner.SkipAsync(9001UL)).Round!.RoundKey.ShouldBe(Key("2026-11-12"));
+
+        // The skipped round still owns its old date: running by hand cannot open a second round there.
+        (await _runner.RunNowAsync(9001UL)).Disposition.ShouldNotBe(LotteryRunDisposition.Ran);
+        (await ReadRoundAsync("2026-11-10")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task PreviewAsync_CalledAgain_PublishesAgain()
+    {
+        await SeedCompletedRoundAsync("2026-11-03");
+
+        await _runner.PreviewAsync();
+        await _runner.PreviewAsync();
+
+        _publisher.Published.Count.ShouldBe(2);
     }
 
     [Fact]
@@ -1009,7 +1068,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         await _runner.TickAsync();
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot + Increment);
 
-        await _runner.VoidAsync("2026-11-10", 9001UL, "test");
+        await _runner.VoidAsync(Key("2026-11-10"), 9001UL, "test");
 
         var reversal = await _ledger.GetByIdempotencyKeyAsync("2026-11-10:void:weekly_increment");
         reversal!.Amount.ShouldBe(-Increment);
@@ -1032,7 +1091,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot);
 
         // Reversing the +increment cannot take the pot below the base, so it is applied as zero.
-        await _runner.VoidAsync("2026-11-03", 9001UL, "late correction");
+        await _runner.VoidAsync(Key("2026-11-03"), 9001UL, "late correction");
 
         var reversal = await _ledger.GetByIdempotencyKeyAsync("2026-11-03:void:weekly_increment");
         reversal!.Amount.ShouldBe(0);
@@ -1049,8 +1108,8 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var result = await _runner.RescheduleAsync(TestInstants.UtcTime("2026-11-12T18:00:00"), 9001UL);
 
         result.Disposition.ShouldBe(LotteryRunDisposition.Rescheduled);
-        (await _rounds.GetByRoundKeyAsync("2026-11-10")).ShouldBeNull();
-        var moved = await _rounds.GetByRoundKeyAsync("2026-11-12");
+        (await _rounds.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldBeNull();
+        var moved = await _rounds.GetByRoundKeyAsync(Key("2026-11-12"));
         moved.ShouldNotBeNull();
         moved!.ScheduledAt.ShouldBe(TestInstants.UtcTime("2026-11-12T18:00:00"));
         (await _guesses.GetAsync()).ShouldHaveSingleItem();
@@ -1072,7 +1131,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         await SeedGuessAsync(7001UL, 50);
         _numbers.DefaultNumber = 50;
         (await _runner.RunNowAsync(9001UL)).Disposition.ShouldBe(LotteryRunDisposition.Ran);
-        (await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn")).Disposition
+        (await _runner.VoidAsync(Key("2026-11-10"), 9001UL, "wrong number drawn")).Disposition
             .ShouldBe(LotteryRunDisposition.Voided);
 
         // No silent re-draw: the scheduler leaves the voided date alone.
@@ -1097,11 +1156,11 @@ public class LotteryRoundRunnerTests : MongoDbTest
         round.VoidedByDiscordId.ShouldBe(9001UL);
 
         // The winners are the fresh draw's rows from the frozen entries.
-        var winners = await _winners.GetByRoundKeyAsync("2026-11-10");
+        var winners = await _winners.GetByRoundKeyAsync(Key("2026-11-10"));
         winners.ShouldHaveSingleItem();
         winners[0].DiscordId.ShouldBe(7001UL);
         winners[0].Guess.ShouldBe(50);
-        (await _entries.GetByRoundKeyAsync("2026-11-10")).Select(entry => entry.DiscordId).ShouldBe([7001UL]);
+        (await _entries.GetByRoundKeyAsync(Key("2026-11-10"))).Select(entry => entry.DiscordId).ShouldBe([7001UL]);
 
         // Attempt 1 wrote its own ledger keys next to attempt 0's movements and their reversals.
         (await _ledger.GetByIdempotencyKeyAsync("2026-11-10:payout")).ShouldNotBeNull();
@@ -1112,7 +1171,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         (await _ledger.GetByIdempotencyKeyAsync("2026-11-10:reset:1")).ShouldNotBeNull();
 
         // The ledger is balanced: the round's movements, reversals and re-run cancel out exactly.
-        var entries = await _ledger.GetByRoundKeyAsync("2026-11-10");
+        var entries = await _ledger.GetByRoundKeyAsync(Key("2026-11-10"));
         entries.Sum(entry => entry.Amount).ShouldBe(0);
         (await _pot.GetBalanceAsync(BasePot)).ShouldBe(BasePot);
     }
@@ -1127,10 +1186,11 @@ public class LotteryRoundRunnerTests : MongoDbTest
         _numbers.DefaultNumber = 50;
         await _runner.RunNowAsync(9001UL);
 
-        var paid = (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem();
+        var paid = (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem();
         await _winners.TrySetPayoutAsync(paid.Id, paid.RoundKey, LotteryPayoutStatus.Pending,
             LotteryPayoutStatus.Paid, 9001UL, DefaultNow.UtcDateTime, "traded in game", []);
-        await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn");
+        var voided = await _runner.VoidAsync(Key("2026-11-10"), 9001UL, "wrong number drawn");
+        voided.Message.ShouldContain("Already marked paid: Member 7001");
 
         await _runner.RunNowAsync(9001UL);
 
@@ -1142,7 +1202,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         archived.Winner.PayoutNote.ShouldBe("traded in game");
 
         // The live rows are the re-run's own, still to be paid.
-        (await _winners.GetByRoundKeyAsync("2026-11-10")).ShouldHaveSingleItem().PayoutStatus
+        (await _winners.GetByRoundKeyAsync(Key("2026-11-10"))).ShouldHaveSingleItem().PayoutStatus
             .ShouldBe(LotteryPayoutStatus.Pending);
     }
 
@@ -1166,7 +1226,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         await SeedCompletedRoundAsync("2026-11-03");
         _numbers.DefaultNumber = 50;
         await _runner.RunNowAsync(9001UL);
-        await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn");
+        await _runner.VoidAsync(Key("2026-11-10"), 9001UL, "wrong number drawn");
 
         // Officers granted an extra guess for the next round after this one completed.
         await SeedExtraGuessAtAsync(7003UL, "2026-11-11T18:00:00");
@@ -1183,7 +1243,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         await SeedCompletedRoundAsync("2026-11-03");
         _numbers.DefaultNumber = 50;
         await _runner.TickAsync();
-        await _runner.VoidAsync("2026-11-10", 9001UL, "wrong number drawn");
+        await _runner.VoidAsync(Key("2026-11-10"), 9001UL, "wrong number drawn");
 
         // A week later the voided date is no longer the due slot: "Run now" targets the new date, never the old void.
         _time.Set(TestInstants.Utc("2026-11-17T19:05:00"));
@@ -1210,7 +1270,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
         _time.Set(TestInstants.Utc("2026-11-10T19:05:00"));
 
         (await _runner.TickAsync()).Action.ShouldBe(LotteryRunDisposition.DryRun);
-        _settings.LastDryRunRoundKey.ShouldBe("2026-11-10");
+        _settings.LastDryRunRoundKey.ShouldBe(Key("2026-11-10"));
 
         // Promote: the previewed date is treated as satisfied, so nothing is drawn live for it.
         _settings.Settings = TestLotterySettings.Create();
@@ -1253,10 +1313,10 @@ public class LotteryRoundRunnerTests : MongoDbTest
         var status = await _runner.GetStatusAsync();
 
         status.Pot.ShouldBe(BasePot + Increment);
-        status.LatestRound!.RoundKey.ShouldBe("2026-11-03");
+        status.LatestRound!.RoundKey.ShouldBe(Key("2026-11-03"));
         status.PendingRound.ShouldBeNull();
         status.NextRunAtUtc.ShouldBe(TestInstants.UtcTime("2026-11-17T19:00:00"));
-        status.NextRoundKey.ShouldBe("2026-11-17");
+        status.NextRoundKey.ShouldBe(Key("2026-11-17"));
         status.AutomationStatus.ShouldBe(LotteryAutomationStatus.LiveKind);
         status.IsDegraded.ShouldBeFalse();
     }
@@ -1275,7 +1335,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
     {
         var round = new LotteryRound
         {
-            RoundKey = roundKey,
+            RoundKey = Key(roundKey),
             ScheduledAt = TestInstants.UtcTime($"{roundKey}T19:00:00"),
             Status = status,
             FailedStep = failedStep,
@@ -1336,7 +1396,7 @@ public class LotteryRoundRunnerTests : MongoDbTest
     {
         await _winners.CreateAsync(new LotteryWinner
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             DiscordId = null,
             DisplayName = "Historical Winner",
             Guess = 56,
@@ -1350,12 +1410,12 @@ public class LotteryRoundRunnerTests : MongoDbTest
 
     private async Task<LotteryRound?> ReadRoundAsync(string roundKey)
     {
-        return await _rounds.GetByRoundKeyAsync(roundKey);
+        return await _rounds.GetByRoundKeyAsync(Key(roundKey));
     }
 
     private async Task AssertLedgerAsync(string roundKey, long expectedFirstAmount, LotteryPotLedgerType[] expectedTypes)
     {
-        var entries = await _ledger.GetByRoundKeyAsync(roundKey);
+        var entries = await _ledger.GetByRoundKeyAsync(Key(roundKey));
         entries.Select(entry => entry.Type).ShouldBe(expectedTypes);
         entries[0].Amount.ShouldBe(expectedFirstAmount);
         entries.ShouldAllBe(entry => entry.IdempotencyKey.StartsWith(roundKey));

@@ -8,6 +8,7 @@ using ExcelBotCs.TestFramework.Database;
 using Microsoft.Extensions.Options;
 using MongoDB.Bson;
 using MongoDB.Driver;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -59,7 +60,7 @@ public class LotteryArchiveBackfillServiceTests : MongoDbTest
         result.EntriesCreated.ShouldBe(2);
         result.WinnersCreated.ShouldBe(0);
 
-        var round = await _rounds.GetByRoundKeyAsync("2026-07-21");
+        var round = await _rounds.GetByRoundKeyAsync(Key("2026-07-21"));
         round.ShouldNotBeNull();
         round!.Status.ShouldBe(LotteryRoundStatus.Completed);
         round.WinningNumber.ShouldBe(56);
@@ -68,7 +69,7 @@ public class LotteryArchiveBackfillServiceTests : MongoDbTest
         round.PotAfter.ShouldBeNull();
         round.AnnouncementMessageId.ShouldBeNull();
 
-        var entries = await _entries.GetByRoundKeyAsync("2026-07-21");
+        var entries = await _entries.GetByRoundKeyAsync(Key("2026-07-21"));
         entries.Count.ShouldBe(2);
         entries.ShouldContain(e => e.DiscordId == discordId && e.Number == 56);
         entries.ShouldContain(e => e.DiscordId == otherDiscordId && e.Number == 12);
@@ -83,9 +84,9 @@ public class LotteryArchiveBackfillServiceTests : MongoDbTest
 
         await _service.BackfillAsync();
 
-        (await _rounds.GetByRoundKeyAsync("2026-07-22")).ShouldNotBeNull();
-        (await _rounds.GetByRoundKeyAsync("2026-07-21")).ShouldBeNull();
-        (await _entries.GetByRoundKeyAsync("2026-07-22")).Count.ShouldBe(1);
+        (await _rounds.GetByRoundKeyAsync(Key("2026-07-22"))).ShouldNotBeNull();
+        (await _rounds.GetByRoundKeyAsync(Key("2026-07-21"))).ShouldBeNull();
+        (await _entries.GetByRoundKeyAsync(Key("2026-07-22"))).Count.ShouldBe(1);
     }
 
     [Fact]
@@ -157,7 +158,7 @@ public class LotteryArchiveBackfillServiceTests : MongoDbTest
             (ulong.Parse(GenerateRandomDiscordId()), 56));
         await _rounds.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             ScheduledAt = new DateTime(2026, 7, 21, 18, 0, 0, DateTimeKind.Utc),
             Status = LotteryRoundStatus.Announced,
             PotBefore = 42000000,
@@ -168,7 +169,7 @@ public class LotteryArchiveBackfillServiceTests : MongoDbTest
 
         await _service.BackfillAsync();
 
-        var round = await _rounds.GetByRoundKeyAsync("2026-07-21");
+        var round = await _rounds.GetByRoundKeyAsync(Key("2026-07-21"));
         round!.Status.ShouldBe(LotteryRoundStatus.Completed);
         round.PotBefore.ShouldBe(42000000);
         round.PotAfter.ShouldBe(1000000);

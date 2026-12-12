@@ -1,6 +1,7 @@
 using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Services.Lottery.Records;
 using ExcelBotCs.Tests.Utils;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -10,7 +11,7 @@ namespace ExcelBotCs.Tests.Services.Lottery;
 /// </summary>
 public class LotteryReminderComposerTests
 {
-    private static readonly LotteryReminderTarget Tuesday = new("2026-11-10",
+    private static readonly LotteryReminderTarget Tuesday = new(Key("2026-11-10"),
         TestInstants.UtcTime("2026-11-10T19:00:00"), "Tuesday", "20:00", new DateOnly(2026, 11, 10));
 
     [Fact]
@@ -48,7 +49,7 @@ public class LotteryReminderComposerTests
     [Fact]
     public void Compose_UsesTheRoundsDayAndTime_SoARescheduledRoundReadsCorrectly()
     {
-        var rescheduled = new LotteryReminderTarget("2026-11-11",
+        var rescheduled = new LotteryReminderTarget(Key("2026-11-11"),
             TestInstants.UtcTime("2026-11-11T19:30:00"), "Wednesday", "20:30", new DateOnly(2026, 11, 11));
         var audience = new LotteryReminderAudience([new LotteryReminderRecipient(11, 1)]);
 

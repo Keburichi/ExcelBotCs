@@ -16,13 +16,6 @@ public static class LotteryActorExtensions
     /// <summary>The code the typed failure carries, so the page tells a lost session from a rejected action.</summary>
     public const string UnauthenticatedCode = "unauthenticated";
 
-    /// <summary>The acting Discord id, or <c>null</c> when the request has no member or an unparsable id.</summary>
-    public static async Task<ulong?> TryGetActorIdAsync(this ICurrentMemberAccessor accessor)
-    {
-        var member = await accessor.GetCurrentAsync();
-        return member.GetDiscordSnowflake();
-    }
-
     /// <summary>
     ///     Runs a request as the signed-in member. An unresolvable Discord id is a typed 401, never actor 0 in the audit
     ///     trail.
@@ -30,7 +23,8 @@ public static class LotteryActorExtensions
     public static async Task<IActionResult> WithActorAsync(this ControllerBase controller,
         ICurrentMemberAccessor accessor, Func<ulong, Task<IActionResult>> action)
     {
-        var actor = await accessor.TryGetActorIdAsync();
+        var member = await accessor.GetCurrentAsync();
+        var actor = member.GetDiscordSnowflake();
         return actor is null ? controller.MissingActor() : await action(actor.Value);
     }
 

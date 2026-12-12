@@ -1,4 +1,5 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 namespace ExcelBotCs.Services.Lottery.Records;
 
 /// <summary>
@@ -9,7 +10,7 @@ namespace ExcelBotCs.Services.Lottery.Records;
 /// </summary>
 public sealed record LotteryAlert(
     string Title,
-    string? RoundKey = null,
+    LotteryRoundKey? RoundKey = null,
     LotteryFailedStep? FailedStep = null,
     string? Error = null,
     int Attempts = 0,

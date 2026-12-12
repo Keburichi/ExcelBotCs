@@ -36,8 +36,3 @@ export function formatInstant(iso: string | null, timezone?: string): string {
     return date.toLocaleString()
   }
 }
-
-/** The day-and-time form the Overview shows for the next run. */
-export function formatDayTime(day: string, time: string): string {
-  return `${day} ${time}`
-}

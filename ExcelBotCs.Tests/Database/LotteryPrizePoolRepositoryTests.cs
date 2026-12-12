@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.TestFramework.Database;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Database;
 
@@ -57,11 +58,11 @@ public class LotteryPrizePoolRepositoryTests : MongoDbTest
         prize.Status = LotteryPrizePoolStatus.Awarded;
         prize.AwardedToDiscordId = ulong.Parse(GenerateRandomDiscordId());
         prize.AwardedToName = "Siegward";
-        prize.AwardedRoundKey = "2026-07-21";
+        prize.AwardedRoundKey = Key("2026-07-21");
         await _repository.UpdateAsync(prize.Id, prize);
 
         var inPool = await _repository.GetInPoolAsync();
-        var awarded = await _repository.GetByAwardedRoundKeyAsync("2026-07-21");
+        var awarded = await _repository.GetByAwardedRoundKeyAsync(Key("2026-07-21"));
 
         inPool.ShouldBeEmpty();
         awarded.Count.ShouldBe(1);
@@ -81,7 +82,7 @@ public class LotteryPrizePoolRepositoryTests : MongoDbTest
         await _repository.CreateAsync(new LotteryPrize
         {
             Name = "Chaotic Mount", Status = LotteryPrizePoolStatus.Awarded,
-            AddedAt = new DateTime(2026, 6, 21, 18, 0, 0, DateTimeKind.Utc), AwardedRoundKey = "2026-06-21"
+            AddedAt = new DateTime(2026, 6, 21, 18, 0, 0, DateTimeKind.Utc), AwardedRoundKey = Key("2026-06-21")
         });
 
         var inPool = await _repository.GetInPoolAsync();
@@ -97,8 +98,8 @@ public class LotteryPrizePoolRepositoryTests : MongoDbTest
         await _repository.CreateAsync(prize);
 
         var results = await Task.WhenAll(
-            _repository.TryAwardAsync(prize.Id, 1, "A", "2026-03-10", 9001, DateTime.UtcNow),
-            _repository.TryAwardAsync(prize.Id, 2, "B", "2026-03-10", 9001, DateTime.UtcNow));
+            _repository.TryAwardAsync(prize.Id, 1, "A", Key("2026-03-10"), 9001, DateTime.UtcNow),
+            _repository.TryAwardAsync(prize.Id, 2, "B", Key("2026-03-10"), 9001, DateTime.UtcNow));
 
         results.Count(result => result is not null).ShouldBe(1);
         (await _repository.CountInPoolAsync()).ShouldBe(0);
@@ -112,8 +113,8 @@ public class LotteryPrizePoolRepositoryTests : MongoDbTest
         var theirs = new LotteryPrize { Name = "Minion", AddedAt = DateTime.UtcNow };
         await _repository.CreateAsync(mine);
         await _repository.CreateAsync(theirs);
-        await _repository.TryAwardAsync(mine.Id, 1, "A", "2026-03-10", 9001, DateTime.UtcNow);
-        await _repository.TryAwardAsync(theirs.Id, 2, "B", "2026-03-10", 9001, DateTime.UtcNow);
+        await _repository.TryAwardAsync(mine.Id, 1, "A", Key("2026-03-10"), 9001, DateTime.UtcNow);
+        await _repository.TryAwardAsync(theirs.Id, 2, "B", Key("2026-03-10"), 9001, DateTime.UtcNow);
 
         (await _repository.ReturnToPoolAsync([mine.Id, theirs.Id], 1)).ShouldBe(1);
 

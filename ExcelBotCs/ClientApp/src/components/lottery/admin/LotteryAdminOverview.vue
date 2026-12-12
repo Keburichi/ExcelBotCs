@@ -137,8 +137,8 @@ function togglePause() {
     </p>
 
     <template v-else>
-      <section class="card card--wide" aria-label="This week">
-        <div class="card__head">
+      <section class="card card--panel card--wide" aria-label="This week">
+        <div class="card__header">
           <h2 class="card__title">
             This week
           </h2>
@@ -205,22 +205,27 @@ function togglePause() {
           />
         </div>
 
-        <label class="toggle">
-          <input
-            :checked="status.PauseAutomation"
-            :disabled="busy"
-            type="checkbox"
-            @change="togglePause"
-          >
-          <span>Pause automation</span>
-        </label>
+        <div class="switch-row">
+          <label class="switch">
+            <input
+              :checked="status.PauseAutomation"
+              :disabled="busy"
+              type="checkbox"
+              role="switch"
+              aria-labelledby="pause-automation-label"
+              @change="togglePause"
+            >
+            <span class="slider" />
+          </label>
+          <span id="pause-automation-label">Pause automation</span>
+        </div>
         <p class="hint">
           A pause stops the scheduler; the manual <strong>Run now</strong> stays live so a missed draw can still be run.
         </p>
       </section>
 
-      <section v-if="failure" class="card card--danger" aria-label="Failure">
-        <div class="card__head">
+      <section v-if="failure" class="card card--panel card--danger" aria-label="Failure">
+        <div class="card__header">
           <h2 class="card__title">
             Needs a decision
           </h2>
@@ -238,7 +243,7 @@ function togglePause() {
         </p>
       </section>
 
-      <section class="card" aria-label="Recovery and danger">
+      <section class="card card--panel" aria-label="Recovery and danger">
         <h2 class="card__title">
           Recovery &amp; danger
         </h2>
@@ -273,7 +278,7 @@ function togglePause() {
         </p>
       </section>
 
-      <section class="card" aria-label="Needs attention">
+      <section class="card card--panel" aria-label="Needs attention">
         <h2 class="card__title">
           Needs attention
         </h2>
@@ -293,7 +298,7 @@ function togglePause() {
         </ul>
       </section>
 
-      <section class="card" aria-label="Last draw">
+      <section class="card card--panel" aria-label="Last draw">
         <h2 class="card__title">
           Last draw
         </h2>
@@ -329,7 +334,7 @@ function togglePause() {
         </p>
       </section>
 
-      <section class="card" aria-label="Last settings change">
+      <section class="card card--panel" aria-label="Last settings change">
         <h2 class="card__title">
           Last settings change
         </h2>
@@ -350,7 +355,7 @@ function togglePause() {
         </p>
       </section>
 
-      <section class="card" aria-label="Deployment configuration">
+      <section class="card card--panel" aria-label="Deployment configuration">
         <h2 class="card__title">
           Deployment config <span class="card__note">read-only</span>
         </h2>
@@ -395,12 +400,6 @@ function togglePause() {
   align-items: start;
 }
 
-/* The global glass .card supplies the surface; this only sets the panel layout. */
-.card {
-  display: block;
-  padding: 1.25rem;
-}
-
 .card--wide {
   grid-column: 1 / -1;
 }
@@ -409,30 +408,6 @@ function togglePause() {
   grid-column: 1 / -1;
   border-color: var(--msg-error-border);
   background: color-mix(in oklab, var(--msg-error-bg) 40%, var(--card));
-}
-
-.card__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.card__title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.card__note {
-  margin-left: 0.375rem;
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 /* The global .pill supplies the shape; the variants below supply the colour. */
@@ -519,33 +494,6 @@ function togglePause() {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
-}
-
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--fg);
-  cursor: pointer;
-}
-
-.toggle input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--link);
-}
-
-.toggle input:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-}
-
-.hint {
-  margin: 0.5rem 0 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
 }
 
 .hint--warning {

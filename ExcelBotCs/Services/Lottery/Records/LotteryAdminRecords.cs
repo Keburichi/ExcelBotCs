@@ -1,4 +1,5 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery.Records;
 
@@ -23,6 +24,10 @@ public sealed record LotteryAdminStatusResult(
     int OptedIn,
     int EligibleReminders,
     LotterySettingsChange? LastSettingsChange);
+
+/// <summary>One submitted pot movement, still unvalidated: the texts are what the form sent.</summary>
+public sealed record LotteryPotCorrectionInput(long Amount, string? Direction, string? Type, string? CustomType,
+    string? Reason, string? IdempotencyKey);
 
 /// <summary>
 ///     The two directions an admin pot correction may take (spec §8: <c>post /pot {amount, reason, direction}</c>).
@@ -74,7 +79,7 @@ public sealed record LotteryLedgerPageResult(
 /// </summary>
 public sealed record LotteryPayoutRow(
     string Id,
-    string RoundKey,
+    LotteryRoundKey RoundKey,
     ulong? DiscordId,
     string DisplayName,
     int Guess,

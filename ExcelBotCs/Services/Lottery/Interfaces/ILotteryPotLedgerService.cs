@@ -1,9 +1,13 @@
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 
 namespace ExcelBotCs.Services.Lottery.Interfaces;
 
-/// <summary>A pot movement decided against a known balance: the signed amount and the audit reason.</summary>
-public readonly record struct LotteryPotChange(long Amount, string Reason);
+/// <summary>
+///     A pot movement decided against a known balance: the signed amount, the audit reason and, for a
+///     <see cref="LotteryPotLedgerType.Custom" /> entry, the type name the admin gave it.
+/// </summary>
+public readonly record struct LotteryPotChange(long Amount, string Reason, string? CustomType = null);
 
 /// <summary>
 ///     Reads and appends the append-only pot ledger (spec §5.4, #98). The pot is always derived from the newest
@@ -23,7 +27,7 @@ public interface ILotteryPotLedgerService
     Task<LotteryPotLedgerEntry?> FindAsync(string idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>The round's ledger entries in creation order; the void reversal reads them.</summary>
-    Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(string roundKey,
+    Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(LotteryRoundKey roundKey,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -32,7 +36,7 @@ public interface ILotteryPotLedgerService
     ///     given — for a stated balance such as an opening entry. A movement relative to the current pot must use the
     ///     overload that computes the amount from the balance, or a concurrent change can be lost.
     /// </summary>
-    Task<LotteryPotLedgerEntry> AppendAsync(string? roundKey, LotteryPotLedgerType type, long amount, long balanceAfter,
+    Task<LotteryPotLedgerEntry> AppendAsync(LotteryRoundKey? roundKey, LotteryPotLedgerType type, long amount, long balanceAfter,
         string reason, ulong? actorDiscordId, string idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -42,7 +46,7 @@ public interface ILotteryPotLedgerService
     ///     first, the function is called again with the new balance. An existing idempotency key returns the stored
     ///     entry.
     /// </summary>
-    Task<LotteryPotLedgerEntry> AppendAsync(string? roundKey, LotteryPotLedgerType type,
+    Task<LotteryPotLedgerEntry> AppendAsync(LotteryRoundKey? roundKey, LotteryPotLedgerType type,
         Func<long, LotteryPotChange> changeForBalance, long basePot, ulong? actorDiscordId, string idempotencyKey,
         CancellationToken cancellationToken = default);
 }

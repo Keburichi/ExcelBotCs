@@ -76,6 +76,16 @@ public class LotteryAdminService : ILotteryAdminService
     /// <summary>The largest payouts page the endpoint serves.</summary>
     public const int MaxPayoutPageSize = 100;
 
+    /// <summary>The longest name an admin can give a custom pot entry type; it has to fit the ledger table.</summary>
+    public const int MaxCustomTypeLength = 40;
+
+    /// <summary>The pot entry types an admin may write; the others belong to the round engine.</summary>
+    private static readonly IReadOnlyList<LotteryPotLedgerType> ManualPotTypes =
+    [
+        LotteryPotLedgerType.Correction, LotteryPotLedgerType.Riddle, LotteryPotLedgerType.Donation,
+        LotteryPotLedgerType.Custom
+    ];
+
     public async Task<LotteryAdminStatusResult> GetStatusAsync(CancellationToken cancellationToken = default)
     {
         var effective = await _settings.GetEffectiveAsync(cancellationToken);
@@ -102,21 +112,38 @@ public class LotteryAdminService : ILotteryAdminService
         return _settings.SaveAsync(request, actorDiscordId, cancellationToken);
     }
 
-    public async Task<LotteryCommandResult<LotteryPotCorrection>> CorrectPotAsync(long amount, string? direction,
-        string? reason, string? idempotencyKey, ulong actorDiscordId, CancellationToken cancellationToken = default)
+    public async Task<LotteryCommandResult<LotteryPotCorrection>> CorrectPotAsync(LotteryPotCorrectionInput input,
+        ulong actorDiscordId, CancellationToken cancellationToken = default)
     {
         var errors = new List<LotterySettingsValidationError>();
 
-        if (amount <= 0)
+        if (input.Amount <= 0)
             errors.Add(new LotterySettingsValidationError("Amount",
                 "must be a positive whole number of Gil."));
 
-        var signed = LotteryPotCorrectionDirection.Signed(amount, direction);
-        if (!LotteryPotCorrectionDirection.IsKnown(direction))
+        var signed = LotteryPotCorrectionDirection.Signed(input.Amount, input.Direction);
+        if (!LotteryPotCorrectionDirection.IsKnown(input.Direction))
             errors.Add(new LotterySettingsValidationError("Direction",
                 $"must be '{LotteryPotCorrectionDirection.Increase}' or '{LotteryPotCorrectionDirection.Decrease}'."));
 
-        var trimmedReason = reason?.Trim();
+        var type = LotteryPotLedgerType.Correction;
+        if (!string.IsNullOrWhiteSpace(input.Type) &&
+            (!EnumWireValue.TryParseWireValue(input.Type.Trim().ToLowerInvariant(), out type) ||
+             !ManualPotTypes.Contains(type)))
+            errors.Add(new LotterySettingsValidationError("Type",
+                $"must be one of: {string.Join(", ", ManualPotTypes.Select(manual => manual.ToWireValue()))}."));
+        else if (type is LotteryPotLedgerType.Riddle or LotteryPotLedgerType.Donation && signed < 0)
+            errors.Add(new LotterySettingsValidationError("Direction",
+                $"a {type.ToWireValue()} can only increase the pot; use a correction to take Gil out."));
+
+        var customType = type == LotteryPotLedgerType.Custom ? input.CustomType?.Trim() : null;
+        if (type == LotteryPotLedgerType.Custom && string.IsNullOrEmpty(customType))
+            errors.Add(new LotterySettingsValidationError("CustomType", "is required for a custom type."));
+        else if (customType?.Length > MaxCustomTypeLength)
+            errors.Add(new LotterySettingsValidationError("CustomType",
+                $"must be {MaxCustomTypeLength} characters or fewer."));
+
+        var trimmedReason = input.Reason?.Trim();
         if (string.IsNullOrEmpty(trimmedReason))
             errors.Add(new LotterySettingsValidationError("Reason",
                 "is required for the audit trail."));
@@ -127,7 +154,7 @@ public class LotteryAdminService : ILotteryAdminService
         if (errors.Count > 0) return LotteryCommand.Invalid(errors, "The pot correction is invalid; nothing moved.");
 
         var effective = await _settings.GetEffectiveAsync(cancellationToken);
-        var key = ManualKey(idempotencyKey);
+        var key = ManualKey(input.IdempotencyKey);
 
         var existing = await _pot.FindAsync(key, cancellationToken);
         if (existing is not null)
@@ -139,9 +166,9 @@ public class LotteryAdminService : ILotteryAdminService
 
         // The clamp is computed against the balance the entry is actually chained onto, so two admins correcting at the
         // same time cannot both clamp against the same stale balance.
-        var entry = await _pot.AppendAsync(null, LotteryPotLedgerType.Correction,
+        var entry = await _pot.AppendAsync(null, type,
             balance => new LotteryPotChange(LotteryPotMath.ApplyCorrection(balance, signed!.Value, effective.BasePot),
-                trimmedReason!),
+                trimmedReason!, customType),
             effective.BasePot, actorDiscordId, key, cancellationToken);
 
         return Corrected(new LotteryPotCorrection(entry.BalanceAfter, entry, false));
@@ -218,7 +245,7 @@ public class LotteryAdminService : ILotteryAdminService
                 $"No winner {winnerId} exists in round {roundKey}.");
 
         var winner = await _winners.GetAsync(winnerId);
-        if (winner is null || !string.Equals(winner.RoundKey, roundKey, StringComparison.Ordinal))
+        if (winner is null || !string.Equals(winner.RoundKey.Value, roundKey, StringComparison.Ordinal))
             return LotteryCommand.Fail(LotteryCommandCode.NotFound,
                 $"No winner {winnerId} exists in round {roundKey}.");
 
@@ -234,7 +261,7 @@ public class LotteryAdminService : ILotteryAdminService
         // same atomic update that moves the payout; they only return to the pool once that transition has won.
         var owned = status == LotteryPayoutStatus.Forfeited ? await GetOwnedPrizesAsync(winner) : [];
 
-        var updated = await _winners.TrySetPayoutAsync(winner.Id, roundKey, winner.PayoutStatus, status,
+        var updated = await _winners.TrySetPayoutAsync(winner.Id, winner.RoundKey, winner.PayoutStatus, status,
             actorDiscordId, _time.GetUtcNow().UtcDateTime, string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
             owned.Select(prize => prize.Name).ToList());
 
@@ -329,7 +356,7 @@ public class LotteryAdminService : ILotteryAdminService
         // newest round first, so the pool card reads as a queue followed by an archive.
         var ordered = all
             .OrderBy(prize => prize.Status == LotteryPrizePoolStatus.InPool ? 0 : 1)
-            .ThenBy(prize => prize.AwardedRoundKey ?? string.Empty, StringComparer.Ordinal)
+            .ThenByDescending(prize => prize.AwardedRoundKey)
             .ThenBy(prize => prize.AddedAt)
             .ThenBy(prize => prize.Id, StringComparer.Ordinal)
             .ToList();
@@ -433,7 +460,7 @@ public class LotteryAdminService : ILotteryAdminService
         // A path id is caller input: Mongo would throw on a malformed ObjectId, so an id that cannot be one is just a
         // missing winner (typed 404), never a raw exception.
         var winner = KeysetCursor.IsDocumentId(winnerId) ? await _winners.GetAsync(winnerId) : null;
-        if (winner is null || !string.Equals(winner.RoundKey, roundKey, StringComparison.Ordinal))
+        if (winner is null || !string.Equals(winner.RoundKey.Value, roundKey, StringComparison.Ordinal))
             return LotteryCommand.Fail(LotteryCommandCode.NotFound,
                 $"No winner {winnerId} exists in round {roundKey}.");
 

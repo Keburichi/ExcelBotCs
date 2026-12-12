@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Services.Lottery.Records;
 
 /// <summary>
@@ -43,7 +45,7 @@ public sealed record LotteryReminderAudience(IReadOnlyList<LotteryReminderRecipi
 ///     scheduled instant, so a rescheduled round advertises its new day and time (§5.7).
 /// </summary>
 public sealed record LotteryReminderTarget(
-    string RoundKey,
+    LotteryRoundKey RoundKey,
     DateTime ScheduledAtUtc,
     string RunDay,
     string RunTime,
@@ -105,7 +107,7 @@ public static class LotteryReminderDisposition
 public sealed record LotteryReminderOutcome(
     string Disposition,
     string Message,
-    string? RoundKey = null,
+    LotteryRoundKey? RoundKey = null,
     int Recipients = 0)
 {
     public bool Posted => Disposition == LotteryReminderDisposition.Sent;

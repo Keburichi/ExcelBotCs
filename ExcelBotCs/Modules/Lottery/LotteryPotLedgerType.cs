@@ -11,5 +11,8 @@ public enum LotteryPotLedgerType
     [JsonStringEnumMemberName("riddle")] Riddle,
     [JsonStringEnumMemberName("donation")] Donation,
     [JsonStringEnumMemberName("correction")] Correction,
-    [JsonStringEnumMemberName("payout")] Payout
+    [JsonStringEnumMemberName("payout")] Payout,
+
+    /// <summary>A type an admin named in free text; the name is <see cref="LotteryPotLedgerEntry.CustomType" />.</summary>
+    [JsonStringEnumMemberName("custom")] Custom
 }

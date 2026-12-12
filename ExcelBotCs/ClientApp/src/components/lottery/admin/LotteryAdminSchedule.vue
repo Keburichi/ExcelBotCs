@@ -143,7 +143,7 @@ async function removeOptIn(discordId: string) {
     </p>
 
     <template v-else>
-      <section class="card" aria-label="Schedule">
+      <section class="card card--panel" aria-label="Schedule">
         <h2 class="card__title">
           Schedule
         </h2>
@@ -176,7 +176,7 @@ async function removeOptIn(discordId: string) {
         </div>
       </section>
 
-      <section class="card" aria-label="Reminders">
+      <section class="card card--panel" aria-label="Reminders">
         <h2 class="card__title">
           Reminders
         </h2>
@@ -205,10 +205,18 @@ async function removeOptIn(discordId: string) {
           </div>
         </div>
 
-        <label class="toggle">
-          <input v-model="draft.RemindersEnabled" type="checkbox">
-          <span>Send weekly reminder</span>
-        </label>
+        <div class="switch-row">
+          <label class="switch">
+            <input
+              v-model="draft.RemindersEnabled"
+              type="checkbox"
+              role="switch"
+              aria-labelledby="send-reminder-label"
+            >
+            <span class="slider" />
+          </label>
+          <span id="send-reminder-label">Send weekly reminder</span>
+        </div>
         <span v-if="fieldErrors.RemindersEnabled" class="field__error">{{ fieldErrors.RemindersEnabled }}</span>
         <p class="hint">
           The reminder pings only opted-in members with an unused guess, once per week, before the draw. The deployment
@@ -227,7 +235,7 @@ async function removeOptIn(discordId: string) {
         </div>
       </section>
 
-      <section class="card" aria-label="Move a round">
+      <section class="card card--panel" aria-label="Move a round">
         <h2 class="card__title">
           Move one round
         </h2>
@@ -264,8 +272,8 @@ async function removeOptIn(discordId: string) {
         </div>
       </section>
 
-      <section class="card" aria-label="Opted-in members">
-        <div class="card__head">
+      <section class="card card--panel" aria-label="Opted-in members">
+        <div class="card__header">
           <h2 class="card__title">
             Opted-in members
           </h2>
@@ -318,88 +326,11 @@ async function removeOptIn(discordId: string) {
   gap: 1rem;
 }
 
-/* The global glass .card supplies the surface; this only sets the panel layout. */
-.card {
-  display: block;
-  padding: 1.25rem;
-}
-
-.card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.card__title {
-  margin: 0 0 0.75rem 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg);
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 1rem;
   margin-bottom: 1rem;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.field label {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.field input,
-.field select {
-  padding: 0.5rem 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--fg);
-  font-size: 0.85rem;
-}
-
-.field input:focus-visible,
-.field select:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-}
-
-.field__error {
-  margin-top: 0.25rem;
-  color: var(--msg-error-fg);
-  font-size: 0.75rem;
-}
-
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--fg);
-  cursor: pointer;
-}
-
-.toggle input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--link);
-}
-
-.hint {
-  margin: 0.5rem 0 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
 }
 
 .save-row {
@@ -480,10 +411,6 @@ async function removeOptIn(discordId: string) {
 
 /* Tablet: the opt-in rows stack so the name and its tags keep their own line. */
 @media (max-width: 768px) {
-  .card {
-    padding: 1rem;
-  }
-
   .optin {
     flex-direction: column;
     align-items: flex-start;
@@ -492,10 +419,6 @@ async function removeOptIn(discordId: string) {
 
 /* Phone: tighter cards and grid gaps. */
 @media (max-width: 480px) {
-  .card {
-    padding: 0.875rem;
-  }
-
   .grid {
     gap: 0.75rem;
   }

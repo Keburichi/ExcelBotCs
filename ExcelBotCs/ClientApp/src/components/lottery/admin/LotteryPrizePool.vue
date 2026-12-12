@@ -51,8 +51,8 @@ async function assign(prizeId: string) {
 </script>
 
 <template>
-  <section class="card" aria-label="Prize pool">
-    <div class="card__head">
+  <section class="card card--panel" aria-label="Prize pool">
+    <div class="card__header">
       <h2 class="card__title">
         Prize pool
       </h2>
@@ -140,38 +140,10 @@ async function assign(prizeId: string) {
 </template>
 
 <style scoped>
-/* The global glass .card supplies the surface; this only sets the panel layout. */
-.card {
-  display: block;
-  padding: 1.25rem;
-}
-
-.card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.card__title {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg);
-}
-
 .count {
   color: var(--muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
-}
-
-.hint {
-  margin: 0.5rem 0 0.75rem 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
 }
 
 .add {
@@ -183,18 +155,7 @@ async function assign(prizeId: string) {
 
 .add__input {
   flex: 1 1 12rem;
-  padding: 0.45rem 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--bg);
-  color: var(--fg);
   font-size: 0.85rem;
-}
-
-.add__input:focus-visible,
-.prize__select:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
 }
 
 .prizes {
@@ -231,11 +192,6 @@ async function assign(prizeId: string) {
 }
 
 .prize__select {
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--fg);
   font-size: 0.78rem;
 }
 
@@ -284,10 +240,6 @@ async function assign(prizeId: string) {
 
 /* Tablet: an item stacks so its actions keep a full row. */
 @media (max-width: 768px) {
-  .card {
-    padding: 1rem;
-  }
-
   .prize {
     flex-direction: column;
     align-items: flex-start;
@@ -300,10 +252,6 @@ async function assign(prizeId: string) {
 
 /* Phone: the per-item actions stack. */
 @media (max-width: 480px) {
-  .card {
-    padding: 0.875rem;
-  }
-
   .prize__actions {
     flex-direction: column;
     align-items: stretch;

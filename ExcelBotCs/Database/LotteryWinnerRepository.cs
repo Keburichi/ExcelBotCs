@@ -1,6 +1,7 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -52,7 +53,7 @@ public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWi
         return ["ix_lottery_winners_RoundKey"];
     }
 
-    public async Task<List<LotteryWinner>> GetByRoundKeyAsync(string roundKey)
+    public async Task<List<LotteryWinner>> GetByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         return await Collection.Find(w => w.RoundKey == roundKey)
             .SortBy(w => w.DateCreated)
@@ -132,13 +133,13 @@ public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWi
         return (int)await Collection.CountDocumentsAsync(w => w.PayoutStatus == payoutStatus);
     }
 
-    public async Task<long> DeleteByRoundKeyAsync(string roundKey)
+    public async Task<long> DeleteByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         var result = await Collection.DeleteManyAsync(w => w.RoundKey == roundKey);
         return result.DeletedCount;
     }
 
-    public Task<LotteryWinner?> TrySetPayoutAsync(string id, string roundKey, LotteryPayoutStatus expectedStatus,
+    public Task<LotteryWinner?> TrySetPayoutAsync(string id, LotteryRoundKey roundKey, LotteryPayoutStatus expectedStatus,
         LotteryPayoutStatus newStatus, ulong actorDiscordId, DateTime atUtc, string? note,
         IReadOnlyCollection<string> removeBonusItems)
     {
@@ -156,7 +157,7 @@ public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWi
         return TryUpdateAndGetAsync(ById(id, roundKey) & Filter.Eq(w => w.PayoutStatus, expectedStatus), update);
     }
 
-    public Task<LotteryWinner?> TryAddPrizeItemAsync(string id, string roundKey, string prizeItem)
+    public Task<LotteryWinner?> TryAddPrizeItemAsync(string id, LotteryRoundKey roundKey, string prizeItem)
     {
         // A forfeited winner cannot receive an item; checking it in the filter closes the gap between the caller's read
         // and this write.
@@ -165,7 +166,7 @@ public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWi
             Update.AddToSet(w => w.BonusItems, prizeItem).Set(w => w.DateModified, DateTime.UtcNow));
     }
 
-    public async Task<long> RemovePrizeItemsAsync(string roundKey, IReadOnlyCollection<string> prizeItems)
+    public async Task<long> RemovePrizeItemsAsync(LotteryRoundKey roundKey, IReadOnlyCollection<string> prizeItems)
     {
         if (prizeItems.Count == 0) return 0;
 
@@ -175,7 +176,7 @@ public class LotteryWinnerRepository : BaseRepository<LotteryWinner>, ILotteryWi
         return result.ModifiedCount;
     }
 
-    private static FilterDefinition<LotteryWinner> ById(string id, string roundKey)
+    private static FilterDefinition<LotteryWinner> ById(string id, LotteryRoundKey roundKey)
     {
         return Filter.Eq(w => w.Id, id) & Filter.Eq(w => w.RoundKey, roundKey);
     }

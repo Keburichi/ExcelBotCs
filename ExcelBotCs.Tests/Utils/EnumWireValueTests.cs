@@ -3,6 +3,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Utilities;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Utils;
 
@@ -46,7 +47,7 @@ public class EnumWireValueTests
     [Fact]
     public void Bson_ReadsAMissingFailedStepAsNull()
     {
-        var round = new LotteryRound { RoundKey = "2026-11-10", FailedStep = null };
+        var round = new LotteryRound { RoundKey = Key("2026-11-10"), FailedStep = null };
 
         var document = round.ToBsonDocument();
 

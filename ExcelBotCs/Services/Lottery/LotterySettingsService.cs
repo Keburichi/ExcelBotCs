@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Discord.Interfaces;
 using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 
 namespace ExcelBotCs.Services.Lottery;
@@ -53,12 +54,12 @@ public class LotterySettingsService : ILotterySettingsService
         return BuildEffective(await _settingsRepository.GetSingletonAsync());
     }
 
-    public async Task<string?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default)
+    public async Task<LotteryRoundKey?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default)
     {
         return (await _settingsRepository.GetSingletonAsync())?.LastDryRunRoundKey;
     }
 
-    public Task MarkDryRunRoundAsync(string roundKey, CancellationToken cancellationToken = default)
+    public Task MarkDryRunRoundAsync(LotteryRoundKey roundKey, CancellationToken cancellationToken = default)
     {
         // A dry-run marker is scheduler bookkeeping, not an operational setting: it writes no history row and no audit
         // notice, and it never changes the effective settings.

@@ -110,7 +110,7 @@ async function save() {
     </p>
 
     <template v-else>
-      <section class="card" aria-label="Result templates">
+      <section class="card card--panel" aria-label="Result templates">
         <h2 class="card__title">
           Result templates
         </h2>
@@ -210,7 +210,7 @@ async function save() {
         </p>
       </section>
 
-      <section class="card" aria-label="Generated content">
+      <section class="card card--panel" aria-label="Generated content">
         <h2 class="card__title">
           Generated content <span class="card__note">read-only</span>
         </h2>
@@ -226,7 +226,7 @@ async function save() {
         </p>
       </section>
 
-      <section class="card" aria-label="Deployment configuration">
+      <section class="card card--panel" aria-label="Deployment configuration">
         <h2 class="card__title">
           Deployment config <span class="card__note">read-only</span>
         </h2>
@@ -270,28 +270,6 @@ async function save() {
   gap: 1rem;
 }
 
-/* The global glass .card supplies the surface; this only sets the panel layout. */
-.card {
-  display: block;
-  padding: 1.25rem;
-}
-
-.card__title {
-  margin: 0 0 0.75rem 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.card__note {
-  margin-left: 0.375rem;
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 .editor {
   margin-bottom: 1.25rem;
 }
@@ -318,27 +296,10 @@ async function save() {
 
 textarea {
   width: 100%;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--fg);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.82rem;
   line-height: 1.6;
   resize: vertical;
-}
-
-textarea:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--ring);
-}
-
-.field__error {
-  display: block;
-  margin-top: 0.375rem;
-  color: var(--msg-error-fg);
-  font-size: 0.75rem;
 }
 
 .chips {
@@ -380,13 +341,6 @@ textarea:focus-visible {
   color: var(--muted);
   font-size: 0.78rem;
   font-style: italic;
-}
-
-.hint {
-  margin: 0.5rem 0 0 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.5;
 }
 
 .generated {
@@ -433,10 +387,6 @@ textarea:focus-visible {
 
 /* Tablet: the editor head stacks so the character count does not crowd the label. */
 @media (max-width: 768px) {
-  .card {
-    padding: 1rem;
-  }
-
   .editor__head {
     flex-direction: column;
     align-items: flex-start;
@@ -446,10 +396,6 @@ textarea:focus-visible {
 
 /* Phone: full-width actions and a slightly smaller monospace editor. */
 @media (max-width: 480px) {
-  .card {
-    padding: 0.875rem;
-  }
-
   .actions {
     flex-direction: column;
     align-items: stretch;

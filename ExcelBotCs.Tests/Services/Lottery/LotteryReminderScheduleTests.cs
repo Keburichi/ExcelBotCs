@@ -1,6 +1,7 @@
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Tests.Utils;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -25,7 +26,7 @@ public class LotteryReminderScheduleTests
 
         var target = LotteryReminderSchedule.TargetFor(RunSchedule, slot);
 
-        target.RoundKey.ShouldBe("2026-11-10");
+        target.RoundKey.ShouldBe(Key("2026-11-10"));
         target.RunDay.ShouldBe("Tuesday");
         target.RunTime.ShouldBe("20:00");
         target.LocalDate.ShouldBe(new DateOnly(2026, 11, 10));
@@ -36,7 +37,7 @@ public class LotteryReminderScheduleTests
     {
         var round = new LotteryRound
         {
-            RoundKey = "2026-11-11",
+            RoundKey = Key("2026-11-11"),
             // Wednesday 20:30 Europe/Berlin (CET, +1).
             ScheduledAt = TestInstants.UtcTime("2026-11-11T19:30:00")
         };
@@ -45,7 +46,7 @@ public class LotteryReminderScheduleTests
 
         target.RunDay.ShouldBe("Wednesday");
         target.RunTime.ShouldBe("20:30");
-        target.RoundKey.ShouldBe("2026-11-11");
+        target.RoundKey.ShouldBe(Key("2026-11-11"));
     }
 
     [Fact]

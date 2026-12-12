@@ -17,7 +17,7 @@ public sealed record LotteryLedgerPageAnchor(DateTime DateCreatedUtc, string Id)
 
 public interface ILotteryPotLedgerRepository : IBaseRepository<LotteryPotLedgerEntry>, IIndexedRepository
 {
-    Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(string roundKey);
+    Task<List<LotteryPotLedgerEntry>> GetByRoundKeyAsync(LotteryRoundKey roundKey);
 
     /// <summary>The newest ledger entries, newest first.</summary>
     Task<List<LotteryPotLedgerEntry>> GetLatestAsync(int limit);

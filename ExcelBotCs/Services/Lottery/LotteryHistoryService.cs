@@ -75,11 +75,11 @@ public class LotteryHistoryService : ILotteryHistoryService
     }
 
     /// <summary>The card date: <c>2026-01-01</c> is shown as <c>01.01.26</c>. An unexpected key is shown verbatim.</summary>
-    private static string FormatDate(string roundKey)
+    private static string FormatDate(LotteryRoundKey roundKey)
     {
-        return LotteryRoundKey.TryParse(roundKey, out var date)
+        return roundKey.TryGetLocalDate(out var date)
             ? date.ToString(CardDateFormat, CultureInfo.InvariantCulture)
-            : roundKey;
+            : roundKey.Value;
     }
 
     /// <summary>

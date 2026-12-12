@@ -1,3 +1,5 @@
+using ExcelBotCs.Utilities;
+
 namespace ExcelBotCs.Models.DTO.Lottery;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace ExcelBotCs.Models.DTO.Lottery;
 ///     latest and blocking rounds, the next run, the last settings change and the deployment ids that are
 ///     deliberately read-only. All Discord ids are strings because a snowflake does not survive a JavaScript number.
 /// </summary>
-public sealed record LotteryAdminStatus(
+public sealed record LotteryAdminStatusResponse(
     string AutomationStatus,
     string AutomationLabel,
     bool SchedulerEnabled,
@@ -21,11 +23,11 @@ public sealed record LotteryAdminStatus(
     int OptedIn,
     int EligibleReminders,
     bool RemindersEnabled,
-    LotteryAdminRound? LatestRound,
-    LotteryAdminRound? PendingRound,
+    LotteryAdminRoundDto? LatestRound,
+    LotteryAdminRoundDto? PendingRound,
     DateTime? NextRunAtUtc,
-    string? NextRoundKey,
+    LotteryRoundKey? NextRoundKey,
     string? LastError,
-    LotteryAdminDeployment Deployment,
-    LotteryAdminSettingsChange? LastSettingsChange,
+    LotteryAdminDeploymentDto Deployment,
+    LotteryAdminSettingsChangeDto? LastSettingsChange,
     IReadOnlyList<string> InvalidSettingsFields);

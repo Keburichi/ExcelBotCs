@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using ExcelBotCs.Extensions;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Services.Discord.Interfaces;
 using ExcelBotCs.Services.Lottery.Interfaces;
@@ -45,7 +46,7 @@ public class LotteryAlertService : ILotteryAlertService
             // alert, and must not mask the original error with a second one.
             _logger.LogWarning(exception,
                 "Lottery alert '{Title}' for round {RoundKey} could not be posted to the log channel",
-                alert.Title, alert.RoundKey ?? "unknown");
+                alert.Title, alert.RoundKey?.Value ?? "unknown");
         }
     }
 
@@ -59,7 +60,7 @@ public class LotteryAlertService : ILotteryAlertService
 
         builder.Append(alert.NeedsAdmin ? "⚠️ Lottery needs an admin" : "Lottery alert")
             .Append(" — ").Append(alert.Title).AppendLine();
-        builder.Append("Round: ").AppendLine(alert.RoundKey ?? "unknown");
+        builder.Append("Round: ").AppendLine(alert.RoundKey?.Value ?? "unknown");
 
         if (alert.FailedStep is { } failedStep)
             builder.Append("Failed step: ").AppendLine(failedStep.ToWireValue());
@@ -69,7 +70,7 @@ public class LotteryAlertService : ILotteryAlertService
 
         builder.Append("Attempts: ").AppendLine(alert.Attempts.ToString(CultureInfo.InvariantCulture));
         builder.Append("Next retry: ").AppendLine(alert.NextRetryAt is { } nextRetry
-            ? FormatInstant(nextRetry)
+            ? nextRetry.ToLongDiscordDateShortTime()
             : "none (the round is terminal or needs an admin)");
         builder.Append("Admin page: ").Append(adminPageUrl);
 
@@ -87,11 +88,5 @@ public class LotteryAlertService : ILotteryAlertService
     {
         var roleId = _discordOptions.Value.AdminRoleIds.FirstOrDefault(candidate => candidate != 0);
         return roleId == 0 ? null : roleId;
-    }
-
-    private static string FormatInstant(DateTime instant)
-    {
-        var utc = instant.Kind == DateTimeKind.Utc ? instant : DateTime.SpecifyKind(instant, DateTimeKind.Utc);
-        return utc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
     }
 }

@@ -1,12 +1,13 @@
 using ExcelBotCs.Database;
 using ExcelBotCs.Models.Database;
+using ExcelBotCs.Utilities;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace ExcelBotCs.Modules.Lottery;
 
 public class LotteryWinner : BaseEntity
 {
-    public string RoundKey { get; set; } = string.Empty;
+    public LotteryRoundKey RoundKey { get; set; }
 
     /// <summary><c>null</c> for the historical rows, which were recorded with a display name only.</summary>
     public ulong? DiscordId { get; set; }

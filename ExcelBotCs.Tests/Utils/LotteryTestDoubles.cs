@@ -5,6 +5,7 @@ using ExcelBotCs.Services.API.Interfaces;
 using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Services.Lottery.Interfaces;
 using ExcelBotCs.Services.Lottery.Records;
+using ExcelBotCs.Utilities;
 using Moq;
 
 namespace ExcelBotCs.Tests.Utils;
@@ -75,19 +76,19 @@ public sealed class StubLotterySettingsService : ILotterySettingsService
     public LotteryEffectiveSettings Settings { get; set; }
 
     /// <summary>The persisted dry-run marker the scheduler reads back on the next tick.</summary>
-    public string? LastDryRunRoundKey { get; private set; }
+    public LotteryRoundKey? LastDryRunRoundKey { get; private set; }
 
     public Task<LotteryEffectiveSettings> GetEffectiveAsync(CancellationToken cancellationToken = default)
     {
         return Task.FromResult(Settings);
     }
 
-    public Task<string?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default)
+    public Task<LotteryRoundKey?> GetLastDryRunRoundKeyAsync(CancellationToken cancellationToken = default)
     {
         return Task.FromResult(LastDryRunRoundKey);
     }
 
-    public Task MarkDryRunRoundAsync(string roundKey, CancellationToken cancellationToken = default)
+    public Task MarkDryRunRoundAsync(LotteryRoundKey roundKey, CancellationToken cancellationToken = default)
     {
         LastDryRunRoundKey = roundKey;
         return Task.CompletedTask;
@@ -249,12 +250,12 @@ public sealed class FlakyLotteryEntryRepository : ExcelBotCs.Database.Interfaces
 
     public Task EnsureIndexesAsync() => _inner.EnsureIndexesAsync();
 
-    public Task<List<ExcelBotCs.Modules.Lottery.LotteryEntry>> GetByRoundKeyAsync(string roundKey)
+    public Task<List<ExcelBotCs.Modules.Lottery.LotteryEntry>> GetByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         return _inner.GetByRoundKeyAsync(roundKey);
     }
 
-    public Task<List<ExcelBotCs.Modules.Lottery.LotteryEntry>> GetByRoundKeyAndDiscordIdAsync(string roundKey,
+    public Task<List<ExcelBotCs.Modules.Lottery.LotteryEntry>> GetByRoundKeyAndDiscordIdAsync(LotteryRoundKey roundKey,
         ulong discordId)
     {
         return _inner.GetByRoundKeyAndDiscordIdAsync(roundKey, discordId);
@@ -282,13 +283,13 @@ public sealed class FlakyLotteryEntryRepository : ExcelBotCs.Database.Interfaces
         throw new InvalidOperationException("Simulated lottery entry write failure");
     }
 
-    public Task<List<ExcelBotCs.Modules.Lottery.LotteryEntry>> GetByRoundKeyAndNumberAsync(string roundKey,
+    public Task<List<ExcelBotCs.Modules.Lottery.LotteryEntry>> GetByRoundKeyAndNumberAsync(LotteryRoundKey roundKey,
         int number)
     {
         return _inner.GetByRoundKeyAndNumberAsync(roundKey, number);
     }
 
-    public Task<long> DeleteByRoundKeyAsync(string roundKey) => _inner.DeleteByRoundKeyAsync(roundKey);
+    public Task<long> DeleteByRoundKeyAsync(LotteryRoundKey roundKey) => _inner.DeleteByRoundKeyAsync(roundKey);
 }
 
 /// <summary>

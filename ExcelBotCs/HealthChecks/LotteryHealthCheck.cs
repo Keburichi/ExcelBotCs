@@ -114,7 +114,7 @@ public sealed class LotteryHealthCheck : IHealthCheck
 
         if (pending is not null)
         {
-            data["pendingRoundKey"] = pending.RoundKey;
+            data["pendingRoundKey"] = pending.RoundKey.Value;
             data["pendingStatus"] = pending.Status.ToWireValue();
             if (pending.FailedStep is { } failedStep) data["failedStep"] = failedStep.ToWireValue();
             if (pending.Attempts > 0) data["attempts"] = pending.Attempts;
@@ -124,7 +124,7 @@ public sealed class LotteryHealthCheck : IHealthCheck
         // The raw exception text is admin detail: /health is anonymous, so the report carries a coarse reason only. The
         // authenticated admin status endpoint (`GET /api/lottery/admin/status`) returns the full `LastError`.
         if (snapshot.LastError is not null) data["lastErrorReason"] = CoarseReason(snapshot.LastError);
-        if (snapshot.NextRoundKey is not null) data["nextRoundKey"] = snapshot.NextRoundKey;
+        if (snapshot.NextRoundKey is { } nextRoundKey) data["nextRoundKey"] = nextRoundKey.Value;
         if (snapshot.NextRunAtUtc is { } nextRun) data["nextRunAtUtc"] = nextRun.ToString("O");
         // Same rule for the startup problems: their count, never their text.
         if (startup is { IsDegraded: true }) data["problemCount"] = startup.Problems.Count;

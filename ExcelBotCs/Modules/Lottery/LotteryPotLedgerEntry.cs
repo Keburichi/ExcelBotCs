@@ -1,5 +1,6 @@
 using ExcelBotCs.Database;
 using ExcelBotCs.Models.Database;
+using ExcelBotCs.Utilities;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace ExcelBotCs.Modules.Lottery;
@@ -12,10 +13,14 @@ namespace ExcelBotCs.Modules.Lottery;
 public class LotteryPotLedgerEntry : BaseEntity
 {
     /// <summary><c>null</c> for the opening balance, which belongs to no round.</summary>
-    public string? RoundKey { get; set; }
+    public LotteryRoundKey? RoundKey { get; set; }
 
     [BsonSerializer(typeof(WireValueEnumSerializer<LotteryPotLedgerType>))]
     public LotteryPotLedgerType Type { get; set; }
+
+    /// <summary>The admin's own type name; set only when <see cref="Type" /> is <see cref="LotteryPotLedgerType.Custom" />.</summary>
+    [BsonIgnoreIfNull]
+    public string? CustomType { get; set; }
 
     /// <summary>Signed amount: <c>payout</c> is negative, other types are positive unless a correction is negative.</summary>
     public long Amount { get; set; }

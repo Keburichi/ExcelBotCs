@@ -12,6 +12,6 @@ public sealed record PrizeResponse(
     bool Success,
     LotteryCommandCode Code,
     string Message,
-    PrizePoolItem? Prize,
+    PrizePoolItemDto? Prize,
     LotteryPayoutDto? Winner,
-    IReadOnlyList<LotteryFieldError> Errors);
+    IReadOnlyList<LotteryFieldErrorDto> Errors);

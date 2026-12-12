@@ -1,6 +1,7 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -34,7 +35,7 @@ public class LotteryEntryRepository : BaseRepository<LotteryEntry>, ILotteryEntr
         ];
     }
 
-    public async Task<List<LotteryEntry>> GetByRoundKeyAndNumberAsync(string roundKey, int number)
+    public async Task<List<LotteryEntry>> GetByRoundKeyAndNumberAsync(LotteryRoundKey roundKey, int number)
     {
         return await Collection.Find(e => e.RoundKey == roundKey && e.Number == number)
             .SortBy(e => e.DateCreated)
@@ -65,14 +66,14 @@ public class LotteryEntryRepository : BaseRepository<LotteryEntry>, ILotteryEntr
         }
     }
 
-    public async Task<List<LotteryEntry>> GetByRoundKeyAsync(string roundKey)
+    public async Task<List<LotteryEntry>> GetByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         return await Collection.Find(e => e.RoundKey == roundKey)
             .SortBy(e => e.Number)
             .ToListAsync();
     }
 
-    public async Task<List<LotteryEntry>> GetByRoundKeyAndDiscordIdAsync(string roundKey, ulong discordId)
+    public async Task<List<LotteryEntry>> GetByRoundKeyAndDiscordIdAsync(LotteryRoundKey roundKey, ulong discordId)
     {
         return await Collection.Find(e => e.RoundKey == roundKey && e.DiscordId == discordId)
             .SortBy(e => e.Number)
@@ -118,7 +119,7 @@ public class LotteryEntryRepository : BaseRepository<LotteryEntry>, ILotteryEntr
             .SetOnInsert(e => e.DateModified, createdAt);
     }
 
-    public async Task<long> DeleteByRoundKeyAsync(string roundKey)
+    public async Task<long> DeleteByRoundKeyAsync(LotteryRoundKey roundKey)
     {
         var result = await Collection.DeleteManyAsync(e => e.RoundKey == roundKey);
         return result.DeletedCount;

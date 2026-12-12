@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
         <p v-if="loading" class="history-footer__status" role="status">
           Loading the next winners…
         </p>
-        <p v-else-if="error" class="history-footer__error" role="alert">
+        <p v-else-if="error" class="error history-footer__error" role="alert">
           {{ error }}
         </p>
         <p v-else-if="allLoaded" class="history-footer__status history-footer__status--done">
@@ -191,7 +191,6 @@ onBeforeUnmount(() => {
 
 .history-footer__error {
   margin: 0;
-  color: var(--msg-error-fg);
   font-size: 0.8rem;
 }
 

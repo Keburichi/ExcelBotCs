@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using Moq;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -756,7 +757,7 @@ public class LotteryServiceTests : MongoDbTest
         var result = await _lotteryService.RunLotteryAsync(adminId);
 
         result.Disposition.ShouldBe(LotteryRunDisposition.Ran);
-        var round = await _lotteryRoundRepository.GetByRoundKeyAsync("2026-11-10");
+        var round = await _lotteryRoundRepository.GetByRoundKeyAsync(Key("2026-11-10"));
         round.ShouldNotBeNull();
         round!.Status.ShouldBe(LotteryRoundStatus.Completed);
         round.WinningNumber.ShouldBe(50);
@@ -819,7 +820,7 @@ public class LotteryServiceTests : MongoDbTest
 
         await _lotteryService.AwardUsersAsync(new SuccessAwardResponse([userId], "", "event"), officerId);
 
-        var awards = await _lotteryAwardRepository.GetByRoundKeyAsync("2026-11-10");
+        var awards = await _lotteryAwardRepository.GetByRoundKeyAsync(Key("2026-11-10"));
         awards.ShouldHaveSingleItem();
         awards[0].DiscordId.ShouldBe(userId);
         awards[0].Reason.ShouldBe("event");
@@ -831,7 +832,7 @@ public class LotteryServiceTests : MongoDbTest
     {
         await _lotteryRoundRepository.CreateAsync(new LotteryRound
         {
-            RoundKey = roundKey,
+            RoundKey = Key(roundKey),
             ScheduledAt = TestInstants.UtcTime("2026-11-10T19:00:00"),
             Status = status
         });

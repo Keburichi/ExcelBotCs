@@ -110,6 +110,7 @@ Append-only `lottery_pot_ledger` entries:
 | `donation` | + | donation top-up |
 | `correction` | ± | audited manual adjustment, never below 1M |
 | `payout` | − | prize debit at a draw |
+| `custom` | ± | a type an admin names in free text (`CustomType`), never below 1M |
 
 Every entry stores amount, reason, actor, balance-after, and an idempotency key. The current pot is derived from the ledger.
 
@@ -478,7 +479,7 @@ New admin:
 
 - `GET /api/lottery/admin/status` — round status, next run, last error, counts, flags.
 - `GET/PUT /api/lottery/admin/settings` — schedule, reminder, templates, pause; validation; audit.
-- `POST /api/lottery/admin/pot` — `{amount, reason, direction}`; floor 1M; ledger.
+- `POST /api/lottery/admin/pot` — `{amount, reason, direction, type, customType}`; `type` is `correction` (default), `riddle`, `donation` (both increase only) or `custom`; floor 1M; ledger.
 - `GET /api/lottery/admin/ledger?cursor=` — ledger.
 - `GET /api/lottery/admin/payouts?status=` — winners/payouts.
 - `PATCH /api/lottery/admin/winners/{roundKey}/{winnerId}/payout` — mark paid/forfeit; note.
@@ -492,7 +493,7 @@ New admin:
 
 All admin routes use `[AdminAuth]`; member routes `[MemberAuth]`. Error responses are typed and user-facing; no raw exceptions.
 
-DTOs: `LotteryHistoryItem`, `LotteryHistoryPage`, `LotteryAdminStatus`, `LotterySettingsDto`, `PotAdjustmentRequest`, `PrizePoolItem`, `PayoutUpdateRequest`, `AnnouncementTemplateDto`, `ReminderOptInDto`, `ManualActionResponse`.
+DTOs: `LotteryHistoryItemDto`, `LotteryHistoryPageResponse`, `LotteryAdminStatusResponse`, `LotterySettingsDto`, `PotCorrectionRequest`, `PrizePoolItemDto`, `PayoutUpdateRequest`, `AnnouncementTemplateDto`, `ReminderOptInDto`, `ManualActionResponse`.
 
 ## 9. Frontend
 

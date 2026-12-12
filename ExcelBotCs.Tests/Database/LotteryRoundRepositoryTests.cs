@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.TestFramework.Database;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Database;
 
@@ -25,7 +26,7 @@ public class LotteryRoundRepositoryTests : MongoDbTest
     [Fact]
     public async Task GetByRoundKeyAsync_ReturnsNull_WhenRoundDoesNotExist()
     {
-        var round = await _repository.GetByRoundKeyAsync("2026-07-21");
+        var round = await _repository.GetByRoundKeyAsync(Key("2026-07-21"));
 
         round.ShouldBeNull();
     }
@@ -36,7 +37,7 @@ public class LotteryRoundRepositoryTests : MongoDbTest
         var scheduledAt = new DateTime(2026, 7, 21, 18, 0, 0, DateTimeKind.Utc);
         var round = new LotteryRound
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             ScheduledAt = scheduledAt,
             RunAt = scheduledAt.AddMinutes(3),
             Status = LotteryRoundStatus.Completed,
@@ -45,9 +46,9 @@ public class LotteryRoundRepositoryTests : MongoDbTest
 
         await _repository.CreateAsync(round);
 
-        var stored = await _repository.GetByRoundKeyAsync("2026-07-21");
+        var stored = await _repository.GetByRoundKeyAsync(Key("2026-07-21"));
         stored.ShouldNotBeNull();
-        stored!.RoundKey.ShouldBe("2026-07-21");
+        stored!.RoundKey.ShouldBe(Key("2026-07-21"));
         stored.ScheduledAt.ShouldBe(scheduledAt);
         stored.RunAt.ShouldBe(scheduledAt.AddMinutes(3));
         stored.Status.ShouldBe(LotteryRoundStatus.Completed);
@@ -70,7 +71,7 @@ public class LotteryRoundRepositoryTests : MongoDbTest
         var claimedAt = new DateTime(2026, 7, 21, 18, 1, 0, DateTimeKind.Utc);
         await _repository.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-07-28",
+            RoundKey = Key("2026-07-28"),
             ScheduledAt = claimedAt,
             Status = LotteryRoundStatus.Failed,
             FailedStep = LotteryFailedStep.Announcement,
@@ -81,7 +82,7 @@ public class LotteryRoundRepositoryTests : MongoDbTest
             ClaimOwner = "worker-1"
         });
 
-        var stored = await _repository.GetByRoundKeyAsync("2026-07-28");
+        var stored = await _repository.GetByRoundKeyAsync(Key("2026-07-28"));
 
         stored.ShouldNotBeNull();
         stored!.Status.ShouldBe(LotteryRoundStatus.Failed);
@@ -100,14 +101,14 @@ public class LotteryRoundRepositoryTests : MongoDbTest
         var scheduledAt = new DateTime(2026, 8, 4, 18, 0, 0, DateTimeKind.Utc);
         await _repository.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-08-04",
+            RoundKey = Key("2026-08-04"),
             ScheduledAt = scheduledAt,
             Status = LotteryRoundStatus.Scheduled
         });
 
         var duplicate = new LotteryRound
         {
-            RoundKey = "2026-08-04",
+            RoundKey = Key("2026-08-04"),
             ScheduledAt = scheduledAt,
             Status = LotteryRoundStatus.Drawn
         };
@@ -120,13 +121,13 @@ public class LotteryRoundRepositoryTests : MongoDbTest
     {
         await _repository.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-08-11",
+            RoundKey = Key("2026-08-11"),
             Status = LotteryRoundStatus.Scheduled,
             ScheduledAt = new DateTime(2026, 8, 11, 18, 0, 0, DateTimeKind.Utc)
         });
         await _repository.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-08-18",
+            RoundKey = Key("2026-08-18"),
             Status = LotteryRoundStatus.Completed,
             ScheduledAt = new DateTime(2026, 8, 18, 18, 0, 0, DateTimeKind.Utc)
         });
@@ -134,7 +135,7 @@ public class LotteryRoundRepositoryTests : MongoDbTest
         var scheduled = await _repository.GetByStatusAsync(LotteryRoundStatus.Scheduled);
 
         scheduled.Count.ShouldBe(1);
-        scheduled[0].RoundKey.ShouldBe("2026-08-11");
+        scheduled[0].RoundKey.ShouldBe(Key("2026-08-11"));
     }
 
     [Fact]
@@ -142,13 +143,13 @@ public class LotteryRoundRepositoryTests : MongoDbTest
     {
         await _repository.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-09-01",
+            RoundKey = Key("2026-09-01"),
             Status = LotteryRoundStatus.Completed,
             ScheduledAt = new DateTime(2026, 9, 1, 18, 0, 0, DateTimeKind.Utc)
         });
         await _repository.CreateAsync(new LotteryRound
         {
-            RoundKey = "2026-09-08",
+            RoundKey = Key("2026-09-08"),
             Status = LotteryRoundStatus.Completed,
             ScheduledAt = new DateTime(2026, 9, 8, 18, 0, 0, DateTimeKind.Utc)
         });
@@ -156,6 +157,6 @@ public class LotteryRoundRepositoryTests : MongoDbTest
         var latest = await _repository.GetLatestAsync(1);
 
         latest.Count.ShouldBe(1);
-        latest[0].RoundKey.ShouldBe("2026-09-08");
+        latest[0].RoundKey.ShouldBe(Key("2026-09-08"));
     }
 }

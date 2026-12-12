@@ -1,6 +1,7 @@
 using ExcelBotCs.Database.Interfaces;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Modules.Lottery;
+using ExcelBotCs.Utilities;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 
@@ -75,7 +76,7 @@ public class LotterySettingsRepository : BaseRepository<LotterySettings>, ILotte
         return result is not null && (result.MatchedCount > 0 || result.UpsertedId is not null);
     }
 
-    public async Task SetLastDryRunRoundKeyAsync(string roundKey)
+    public async Task SetLastDryRunRoundKeyAsync(LotteryRoundKey roundKey)
     {
         var now = DateTime.UtcNow;
 

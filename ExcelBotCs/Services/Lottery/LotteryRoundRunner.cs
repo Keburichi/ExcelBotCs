@@ -40,7 +40,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
     private readonly TimeProvider _time;
     private readonly ILotteryWinnerRepository _winners;
 
-    private string? _lastPreviewRoundKey;
+    private LotteryRoundKey? _lastPreviewRoundKey;
 
     public LotteryRoundRunner(
         ILotterySettingsService settingsService,
@@ -127,15 +127,12 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             // round completed, the live guesses were flushed or already belong to the next round. A round voided
             // before its guess set was frozen (a winning number marks a complete copy on rounds older than the flag)
             // copies the live guesses again, which are still its own because it never completed. The voided
-            // attempt's winners are archived on the round (winners are kept, payout records included) and then
-            // removed, before the round re-opens, so a crash between the writes leaves the round voided and the
-            // re-run repeatable.
+            // attempt's winners left the live rows at the void; archiving again only picks up rows a crash left behind.
+            // It happens before the round re-opens, so the re-run stays repeatable.
             var keepEntries = existing.EntriesFrozen || existing.WinningNumber is not null;
             if (!keepEntries)
                 await _entries.DeleteByRoundKeyAsync(target.RoundKey);
-            await _rounds.ArchiveVoidedWinnersAsync(target.RoundKey, existing.Attempt,
-                await _winners.GetByRoundKeyAsync(target.RoundKey));
-            await _winners.DeleteByRoundKeyAsync(target.RoundKey);
+            await ArchiveWinnersAsync(existing);
             existing = await _rounds.TryReopenVoidedAsync(target.RoundKey, now.UtcDateTime, keepEntries);
             if (existing is null)
                 return new LotteryRunResult(LotteryRunDisposition.AlreadyRun,
@@ -156,7 +153,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
     {
         var settings = await _settingsService.GetEffectiveAsync(cancellationToken);
         var schedule = LotterySchedule.CreateFrom(settings);
-        var target = await ResolveUpcomingTargetAsync(schedule, Now());
+        var target = await _rounds.ResolveUpcomingSlotAsync(schedule, Now());
 
         return await PreviewForSlotAsync(target, settings, cancellationToken);
     }
@@ -205,7 +202,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
                 $"Round {pending.RoundKey} is still {pending.Status.ToWireValue()}; retry or void it before skipping a week.",
                 pending);
 
-        var slot = await ResolveUpcomingTargetAsync(schedule, now);
+        var slot = await _rounds.ResolveUpcomingSlotAsync(schedule, now);
         var round = await _rounds.EnsureScheduledAsync(slot.RoundKey, slot.ScheduledAtUtc);
         if (round.Status != LotteryRoundStatus.Scheduled)
             return new LotteryRunResult(LotteryRunDisposition.AlreadyRun,
@@ -225,7 +222,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             $"stays at {pot:N0} Gil.", skipped, pot);
     }
 
-    public async Task<LotteryRunResult> VoidAsync(string roundKey, ulong actorDiscordId, string reason,
+    public async Task<LotteryRunResult> VoidAsync(LotteryRoundKey roundKey, ulong actorDiscordId, string reason,
         CancellationToken cancellationToken = default)
     {
         var round = await _rounds.GetByRoundKeyAsync(roundKey);
@@ -246,6 +243,12 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
                 $"Round {roundKey} changed state before it could be voided.",
                 await _rounds.GetByRoundKeyAsync(roundKey));
 
+        // The winners leave the history, the last five and the payouts, but stay on the round for the audit. This runs
+        // before the prizes go back, so the archived rows still name the items.
+        var paidWinners = (await ArchiveWinnersAsync(voided))
+            .Where(winner => winner.PayoutStatus == LotteryPayoutStatus.Paid)
+            .Select(winner => winner.DisplayName)
+            .ToList();
         var returnedPrizes = await _prizeAwarder.ReturnRoundPrizesAsync(roundKey, cancellationToken);
 
         try
@@ -266,8 +269,20 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
         return new LotteryRunResult(LotteryRunDisposition.Voided,
             $"Round {roundKey} was voided: {reason}. {reversed} ledger entr{(reversed == 1 ? "y was" : "ies were")} " +
             $"reversed and the pot is {pot:N0} Gil." +
-            (returnedPrizes > 0 ? $" {returnedPrizes} prize item(s) went back to the pool." : string.Empty),
+            (returnedPrizes > 0 ? $" {returnedPrizes} prize item(s) went back to the pool." : string.Empty) +
+            (paidWinners.Count > 0 ? $" Already marked paid: {string.Join(", ", paidWinners)}." : string.Empty),
             voided, pot);
+    }
+
+    /// <summary>Moves a round's winner rows into its voided-winners record and returns them.</summary>
+    private async Task<List<LotteryWinner>> ArchiveWinnersAsync(LotteryRound round)
+    {
+        var winners = await _winners.GetByRoundKeyAsync(round.RoundKey);
+        if (winners.Count == 0) return winners;
+
+        await _rounds.ArchiveVoidedWinnersAsync(round.RoundKey, round.Attempt, winners);
+        await _winners.DeleteByRoundKeyAsync(round.RoundKey);
+        return winners;
     }
 
     public async Task<LotteryRunResult> RescheduleAsync(DateTime newScheduledAtUtc, ulong actorDiscordId,
@@ -280,24 +295,23 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             return new LotteryRunResult(LotteryRunDisposition.InvalidRequest,
                 "A new scheduled instant is required to move a round.");
 
-        string currentRoundKey;
+        LotteryRoundKey currentRoundKey;
         if (roundKey is null)
         {
-            currentRoundKey = (await ResolveUpcomingTargetAsync(schedule, now)).RoundKey;
+            currentRoundKey = (await _rounds.ResolveUpcomingSlotAsync(schedule, now)).RoundKey;
         }
         else
         {
-            if (!LotteryRoundKey.TryParse(roundKey, out _))
+            if (!LotteryRoundKey.TryParse(roundKey, out currentRoundKey))
                 return new LotteryRunResult(LotteryRunDisposition.InvalidRequest,
                     $"'{roundKey}' is not a round key in YYYY-MM-DD format.");
-            currentRoundKey = roundKey;
         }
 
         var existing = await _rounds.GetByRoundKeyAsync(currentRoundKey);
         if (existing is null)
         {
             // Future rounds are created lazily, so the admin can move a round that has no document yet.
-            if (!LotteryRoundKey.TryParse(currentRoundKey, out var localDate))
+            if (!currentRoundKey.TryGetLocalDate(out var localDate))
                 return new LotteryRunResult(LotteryRunDisposition.NotFound,
                     $"Round {currentRoundKey} does not exist.");
 
@@ -350,7 +364,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
         var pending = await _rounds.GetNewestBlockingAsync();
         var latest = (await _rounds.GetLatestAsync(1)).FirstOrDefault();
         var pot = await _pot.GetBalanceAsync(settings.BasePot, cancellationToken);
-        var nextSlot = schedule.NextSlotAfter(now);
+        var nextSlot = await _rounds.ResolveNextSlotAsync(schedule, now);
 
         return new LotteryStatusSnapshot(settings.Status.Kind, settings.Status.SchedulerEnabled, pot, latest, pending,
             nextSlot.ScheduledAtUtc, nextSlot.RoundKey, pending?.LastError);
@@ -429,7 +443,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
         var blocking = await _rounds.GetNewestBlockingAsync();
         var scheduledDue = await _rounds.GetNewestScheduledDueAsync(now.UtcDateTime);
         var dueSlot = schedule.MostRecentDueSlot(now);
-        var dueRound = await _rounds.GetByRoundKeyAsync(dueSlot.RoundKey);
+        var dueRound = await _rounds.GetBySlotAsync(dueSlot.RoundKey);
         var latest = (await _rounds.GetLatestAsync(1)).FirstOrDefault();
         // The dry-run marker lives in the settings singleton because a dry run writes no round row (§12 step 7).
         var lastDryRunRoundKey = await _settingsService.GetLastDryRunRoundKeyAsync(cancellationToken);
@@ -455,7 +469,15 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
         if (plan.Slot is null)
             return new LotteryTickResult(LotteryTickAction.Nothing, "The dry-run plan has no slot to preview.");
 
+        // Only the scheduler posts a slot's preview once; an admin may ask for a manual dry run as often as they like.
+        if (_lastPreviewRoundKey == plan.Slot.RoundKey)
+            return new LotteryTickResult(LotteryRunDisposition.DryRun,
+                $"The dry run for round {plan.Slot.RoundKey} was already previewed; nothing is persisted.");
+
         var preview = await PreviewForSlotAsync(plan.Slot, settings, cancellationToken);
+
+        // Only remember the preview once it was published: a failed preview is retried on the next tick.
+        _lastPreviewRoundKey = plan.Slot.RoundKey;
 
         // Only the scheduled tick claims the slot. The marker makes the planner skip it once the deployment is live, so
         // the previewed week is never drawn a second time; the manual "Dry run now" action writes nothing.
@@ -582,7 +604,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
                throw new InvalidOperationException($"Round {roundKey} vanished after it was drawn.");
     }
 
-    private async Task<long> WriteWinnersAsync(string roundKey, int winningNumber,
+    private async Task<long> WriteWinnersAsync(LotteryRoundKey roundKey, int winningNumber,
         IReadOnlyList<LotteryEntry> winningEntries, long potBefore, int attempt, LotteryEffectiveSettings settings,
         CancellationToken cancellationToken)
     {
@@ -623,7 +645,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
         return reset.BalanceAfter;
     }
 
-    private async Task CopyEntriesAsync(string roundKey, CancellationToken cancellationToken)
+    private async Task CopyEntriesAsync(LotteryRoundKey roundKey, CancellationToken cancellationToken)
     {
         var guesses = await _guesses.GetAsync();
         await _entries.AddManyIfMissingAsync(guesses.Select(guess => new LotteryEntry
@@ -636,7 +658,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
         }));
     }
 
-    private async Task<long> ResolvePotBeforeAsync(string roundKey, int attempt, LotteryEffectiveSettings settings,
+    private async Task<long> ResolvePotBeforeAsync(LotteryRoundKey roundKey, int attempt, LotteryEffectiveSettings settings,
         CancellationToken cancellationToken)
     {
         // A resumed draw must reuse the pot its first attempt froze, even when that attempt got as far as the ledger.
@@ -650,7 +672,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
         return await _pot.GetBalanceAsync(settings.BasePot, cancellationToken);
     }
 
-    private async Task<LotteryRunResult> RegisterDrawFailureAsync(string roundKey, Exception exception,
+    private async Task<LotteryRunResult> RegisterDrawFailureAsync(LotteryRoundKey roundKey, Exception exception,
         CancellationToken cancellationToken)
     {
         var round = await _rounds.GetByRoundKeyAsync(roundKey);
@@ -671,7 +693,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
     ///     (<paramref name="nextRetryAtUtc" /> set, the round stays in <paramref name="resumeStatus" />) or make the round
     ///     terminal <c>failed</c> and raise the one needs-admin alert. Only the texts differ per step.
     /// </summary>
-    private async Task<LotteryRunResult> RegisterStepFailureAsync(string roundKey, LotteryRound? round, LotteryFailedStep step,
+    private async Task<LotteryRunResult> RegisterStepFailureAsync(LotteryRoundKey roundKey, LotteryRound? round, LotteryFailedStep step,
         LotteryRoundStatus resumeStatus, int attempts, DateTime? nextRetryAtUtc, DateTime? retryUntilUtc, Exception exception,
         string terminalAlert, string terminalMessage, string retryDisposition, string retryMessage,
         CancellationToken cancellationToken)
@@ -704,7 +726,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
 
     #region Announce and complete
 
-    private async Task<LotteryRunResult> AnnounceAndCompleteAsync(string roundKey, bool enforceWindow,
+    private async Task<LotteryRunResult> AnnounceAndCompleteAsync(LotteryRoundKey roundKey, bool enforceWindow,
         ulong? actorDiscordId, CancellationToken cancellationToken)
     {
         var round = await _rounds.GetByRoundKeyAsync(roundKey);
@@ -781,7 +803,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
             "The result will not be drawn again.", cancellationToken);
     }
 
-    private async Task<LotteryRunResult> CompleteAsync(string roundKey, CancellationToken cancellationToken)
+    private async Task<LotteryRunResult> CompleteAsync(LotteryRoundKey roundKey, CancellationToken cancellationToken)
     {
         var round = await _rounds.GetByRoundKeyAsync(roundKey);
         if (round is null)
@@ -890,10 +912,6 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
     private async Task<LotteryRunResult> PreviewForSlotAsync(LotteryScheduleSlot slot,
         LotteryEffectiveSettings settings, CancellationToken cancellationToken)
     {
-        if (_lastPreviewRoundKey == slot.RoundKey)
-            return new LotteryRunResult(LotteryRunDisposition.DryRun,
-                $"The dry run for round {slot.RoundKey} was already previewed; nothing is persisted.");
-
         var winningNumber = _numbers.DrawWinningNumber();
         var winningEntries = await _guesses.GetByNumberAsync(winningNumber);
 
@@ -929,9 +947,6 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
 
         await _announcements.PublishAsync(
             new LotteryAnnouncement(preview, winners, potBefore, potAfter, true), cancellationToken);
-
-        // Only remember the preview once it was published: a failed preview is retried on the next tick.
-        _lastPreviewRoundKey = slot.RoundKey;
 
         _logger.LogInformation(
             "Dry run preview for round {RoundKey}: winning number {WinningNumber}, {WinnerCount} winner(s), pot " +
@@ -998,7 +1013,7 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
     ///     logged, not pinged. The alert service already swallows Discord failures; this guard keeps an alert that
     ///     still throws from turning a recorded failure into a new exception.
     /// </summary>
-    private async Task RaiseNeedsAdminAlertAsync(string roundKey, LotteryFailedStep failedStep, string error, int attempts,
+    private async Task RaiseNeedsAdminAlertAsync(LotteryRoundKey roundKey, LotteryFailedStep failedStep, string error, int attempts,
         string title, CancellationToken cancellationToken)
     {
         try
@@ -1015,28 +1030,17 @@ public sealed class LotteryRoundRunner : ILotteryRoundRunner
     #region Helpers
 
     /// <summary>
-    ///     The round the manual actions operate on for "the current period": the due slot while its date is empty or
-    ///     still scheduled, otherwise the next slot. Skipping, moving and previewing naturally target the upcoming run.
-    /// </summary>
-    private async Task<LotteryScheduleSlot> ResolveUpcomingTargetAsync(LotterySchedule schedule, DateTimeOffset now)
-    {
-        var dueSlot = schedule.MostRecentDueSlot(now);
-        var dueRound = await _rounds.GetByRoundKeyAsync(dueSlot.RoundKey);
-
-        return dueRound is null || dueRound.Status == LotteryRoundStatus.Scheduled
-            ? dueSlot
-            : schedule.NextSlotAfter(now);
-    }
-
-    /// <summary>
     ///     The round the manual "Run now" operates on: the most recent due slot. That is the draw that should have run,
     ///     so a run that was missed, failed or never scheduled can be started by hand. A due round that already ran,
     ///     was skipped or was voided makes the manual run report "already run" instead of drawing a second round for a
-    ///     different date (§5.1 "one round per date").
+    ///     different date (§5.1 "one round per date"). When that round was rescheduled, it is the moved round: running
+    ///     the empty date it left would draw twice.
     /// </summary>
-    private Task<LotteryScheduleSlot> ResolveDueTargetAsync(LotterySchedule schedule, DateTimeOffset now)
+    private async Task<LotteryScheduleSlot> ResolveDueTargetAsync(LotterySchedule schedule, DateTimeOffset now)
     {
-        return Task.FromResult(schedule.MostRecentDueSlot(now));
+        var dueSlot = schedule.MostRecentDueSlot(now);
+        var round = await _rounds.GetBySlotAsync(dueSlot.RoundKey);
+        return round is null ? dueSlot : LotteryRoundPlanner.SlotOf(schedule, round);
     }
 
     private DateTimeOffset Now()

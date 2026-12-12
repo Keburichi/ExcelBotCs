@@ -5,6 +5,7 @@ using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.TestFramework.Database;
 using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Database;
 
@@ -60,7 +61,7 @@ public class LotteryPotLedgerRepositoryTests : MongoDbTest
         await _repository.EnsureIndexesAsync();
         var entry = new LotteryPotLedgerEntry
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             Type = LotteryPotLedgerType.Reset,
             Amount = -21000000,
             Reason = "pot paid out",
@@ -71,7 +72,7 @@ public class LotteryPotLedgerRepositoryTests : MongoDbTest
 
         var duplicate = new LotteryPotLedgerEntry
         {
-            RoundKey = "2026-07-21",
+            RoundKey = Key("2026-07-21"),
             Type = LotteryPotLedgerType.Reset,
             Amount = -21000000,
             Reason = "retry of the same operation",
@@ -87,21 +88,21 @@ public class LotteryPotLedgerRepositoryTests : MongoDbTest
     {
         await _repository.CreateAsync(new LotteryPotLedgerEntry
         {
-            RoundKey = "2026-07-21", Type = LotteryPotLedgerType.Payout, Amount = -21000000, Reason = "payout",
+            RoundKey = Key("2026-07-21"), Type = LotteryPotLedgerType.Payout, Amount = -21000000, Reason = "payout",
             BalanceAfter = 0, IdempotencyKey = "round:2026-07-21:payout"
         });
         await _repository.CreateAsync(new LotteryPotLedgerEntry
         {
-            RoundKey = "2026-07-21", Type = LotteryPotLedgerType.Reset, Amount = 1000000, Reason = "reset",
+            RoundKey = Key("2026-07-21"), Type = LotteryPotLedgerType.Reset, Amount = 1000000, Reason = "reset",
             BalanceAfter = 1000000, IdempotencyKey = "round:2026-07-21:reset"
         });
         await _repository.CreateAsync(new LotteryPotLedgerEntry
         {
-            RoundKey = "2026-07-28", Type = LotteryPotLedgerType.WeeklyIncrement, Amount = 1000000,
+            RoundKey = Key("2026-07-28"), Type = LotteryPotLedgerType.WeeklyIncrement, Amount = 1000000,
             Reason = "no winner", BalanceAfter = 2000000, IdempotencyKey = "round:2026-07-28:increment"
         });
 
-        var entries = await _repository.GetByRoundKeyAsync("2026-07-21");
+        var entries = await _repository.GetByRoundKeyAsync(Key("2026-07-21"));
 
         entries.Count.ShouldBe(2);
         entries[0].Type.ShouldBe(LotteryPotLedgerType.Payout);
@@ -118,7 +119,7 @@ public class LotteryPotLedgerRepositoryTests : MongoDbTest
         });
         await _repository.CreateAsync(new LotteryPotLedgerEntry
         {
-            RoundKey = "2026-07-28", Type = LotteryPotLedgerType.Riddle, Amount = 5000000, Reason = "riddle",
+            RoundKey = Key("2026-07-28"), Type = LotteryPotLedgerType.Riddle, Amount = 5000000, Reason = "riddle",
             BalanceAfter = 26000000, IdempotencyKey = "riddle:1"
         });
 

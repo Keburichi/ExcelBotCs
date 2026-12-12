@@ -5,4 +5,4 @@ public sealed record LotterySettingsSaveResponse(
     bool Success,
     bool Changed,
     LotterySettingsDto? Settings,
-    IReadOnlyList<LotteryFieldError> Errors);
+    IReadOnlyList<LotteryFieldErrorDto> Errors);

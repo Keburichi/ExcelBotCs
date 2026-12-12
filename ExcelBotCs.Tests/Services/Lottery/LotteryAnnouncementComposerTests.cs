@@ -1,6 +1,7 @@
 using ExcelBotCs.Modules.Lottery;
 using ExcelBotCs.Services.Lottery;
 using ExcelBotCs.Services.Lottery.Records;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.Services.Lottery;
 
@@ -48,7 +49,7 @@ public class LotteryAnnouncementComposerTests
     {
         return new LotteryWinner
         {
-            RoundKey = roundKey,
+            RoundKey = Key(roundKey),
             DiscordId = discordId,
             DisplayName = displayName,
             Guess = guess,
@@ -153,8 +154,8 @@ public class LotteryAnnouncementComposerTests
         message.Text.ShouldContain(
             "the winning number was 42! Congratulations to <@7001>, <@7002>, and <@7003>! 🎉");
         message.Text.ShouldContain("They split the 25,000,000 Gil pot");
-        message.Text.ShouldContain("Bonus item: <@7001> — Chaotic Mount");
-        message.Text.ShouldContain("Bonus item: <@7003> — Fuax Mount.");
+        message.Text.ShouldContain("Bonus item: Aurora — Chaotic Mount");
+        message.Text.ShouldContain("Bonus item: Cass — Fuax Mount.");
         message.Text.ShouldNotContain("They take the 25,000,000 Gil pot");
 
         // A shared draw contributes one row per winner, and the headline is the only place they are mentioned.

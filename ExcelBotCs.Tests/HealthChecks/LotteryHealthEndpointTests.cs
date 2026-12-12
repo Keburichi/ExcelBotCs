@@ -7,6 +7,7 @@ using ExcelBotCs.TestFramework.Database;
 using ExcelBotCs.Tests.Utils;
 using ExcelBotCs.Utilities;
 using Microsoft.Extensions.DependencyInjection;
+using static ExcelBotCs.Tests.Utils.TestRoundKeys;
 
 namespace ExcelBotCs.Tests.HealthChecks;
 
@@ -91,8 +92,8 @@ public class LotteryHealthEndpointTests : IntegrationTestBase
     private async Task SeedStuckRoundAsync()
     {
         var rounds = Factory.Services.GetRequiredService<ILotteryRoundRepository>();
-        await rounds.EnsureScheduledAsync("2026-07-28", new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc));
-        await rounds.RegisterFailureAsync("2026-07-28", LotteryFailedStep.Announcement,
+        await rounds.EnsureScheduledAsync(Key("2026-07-28"), new DateTime(2026, 7, 28, 18, 0, 0, DateTimeKind.Utc));
+        await rounds.RegisterFailureAsync(Key("2026-07-28"), LotteryFailedStep.Announcement,
             LotteryRoundStatus.Drawn, 3, "Discord is unreachable",
             new DateTime(2026, 7, 28, 19, 0, 0, DateTimeKind.Utc), null);
     }

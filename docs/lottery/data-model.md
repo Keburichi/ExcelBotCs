@@ -44,9 +44,10 @@ idempotency keys), `NextRetryAt` (nullable), `LastError` (nullable), `WinningNum
 `ClaimOwner` (nullable), `VoidReason` / `VoidedAt` / `VoidedByDiscordId` (nullable, the void audit trail),
 `EntriesFrozen` (set once the draw has copied the guesses into `lottery_entries`; a re-run of a voided round draws
 from those frozen entries, and cleanup removes only the guesses they recorded, so a guess placed after the draw
-survives for the next round), `VoidedWinners` (the winner rows of voided attempts, each with its `Attempt`; a
-re-run archives them here before it replaces the live rows, so a payout already recorded for the voided draw stays
-on record).
+survives for the next round), `VoidedWinners` (the winner rows of voided attempts, each with its `Attempt`;
+the void moves them here out of `lottery_winners`, so the history, the last five and the payouts no longer show them
+while their items and payout record stay on file), `MovedFromRoundKeys` (the dates the round was rescheduled away
+from; it still owns them, so a moved round never leaves a second draw behind).
 
 Guessing is closed only while a round is `drawing`. A guess placed while the announcement is still pending
 (`drawn`/`announced`) is accepted and counts for the next round. When a round completes, the extra guesses granted
@@ -64,7 +65,7 @@ a guess was weekly or extra is derived from the award history in `lottery_awards
 `PayoutActorDiscordId` (nullable), `PayoutAt` (nullable), `PayoutNote` (nullable).
 
 `lottery_pot_ledger` — `RoundKey` (nullable for the opening balance), `Type` (`reset`, `weekly_increment`,
-`riddle`, `donation`, `correction`, `payout`), `Amount` (signed; `payout` is negative), `Reason`,
+`riddle`, `donation`, `correction`, `payout`, `custom`), `CustomType` (the admin's own type name, only for `custom`), `Amount` (signed; `payout` is negative), `Reason`,
 `ActorDiscordId` (nullable), `BalanceAfter`, `IdempotencyKey`, `Sequence` (Int64, omitted on entries written before
 it existed, such as the hand-inserted opening balance). The current pot is `BalanceAfter` of the chain head — the
 entry with the highest `Sequence`, or the newest entry while none has one; there is no separate balance document.

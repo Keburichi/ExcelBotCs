@@ -147,6 +147,31 @@ public class DiscordMessageService : IDiscordMessageService
             allowedMentions: LotteryAllowedMentions.ForAnnouncement(_config.Value.LotteryMemberRoleId));
     }
 
+    public async Task<bool> AnnotateLotteryAnnouncementAsync(string messageId, string note)
+    {
+        var channel = await GetTextChannelFromChannelId(_config.Value.LotteryChannel);
+        if (channel == null)
+            return false;
+
+        var message = await channel.GetMessageAsync(ulong.Parse(messageId)) as IUserMessage;
+        if (message == null)
+            return false;
+
+        if (message.Content.StartsWith(note, StringComparison.Ordinal))
+            return true;
+
+        var content = $"{note}\n\n{message.Content}";
+        if (content.Length > DiscordConfig.MaxMessageSize)
+            content = content[..DiscordConfig.MaxMessageSize];
+
+        await message.ModifyAsync(m =>
+        {
+            m.Content = content;
+            m.AllowedMentions = AllowedMentions.None;
+        });
+        return true;
+    }
+
     public async Task<IUserMessage?> PostDryRunAsync(string message)
     {
         var channel = await GetLogOrLotteryChannelAsync();
