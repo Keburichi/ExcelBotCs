@@ -32,13 +32,21 @@ public class ImportService
         return await ImportMembers(_options.Value.GuildId);
     }
 
+    /// <summary>True when the bot can currently see the guild, i.e. an import has something to read.</summary>
+    public bool IsGuildAvailable(ulong guildId) => _discordClient.GetGuild(guildId) is not null;
+
     public async Task<List<Member>> ImportMembers(ulong guildId)
     {
         _logger.LogInformation("Importing discord members");
 
         var guild = _discordClient.GetGuild(guildId);
         if (guild is null)
+        {
+            _logger.LogWarning(
+                "Cannot import discord members: guild {GuildId} is not available (bot disabled, not connected yet, or not a member of that guild)",
+                guildId);
             return new List<Member>();
+        }
 
         await ImportRoles(guildId);
 

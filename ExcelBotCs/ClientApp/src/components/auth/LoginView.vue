@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/BaseButton.vue'
 import { useAuth } from '@/composables/useAuth'
@@ -10,6 +10,22 @@ const { authorized, ensureAuth, login } = useAuth()
 
 const checking = ref(true)
 const error = ref('')
+
+// Codes set by the server (ExcelBotCs/Authorization/LoginErrors.cs) when a sign-in fails.
+const loginErrorMessages: Record<string, string> = {
+  access_denied: 'Sign-in was cancelled on Discord. You can try again whenever you are ready.',
+  oauth_failed: 'Discord sign-in failed. Please try again; if it keeps happening, let an admin know.',
+  session_missing: 'Discord accepted the sign-in but your session could not be created. Make sure cookies are enabled for this site and try again.',
+  not_a_member: 'You signed in with Discord, but your account has no member role on the Excelsior Discord server. Ask an officer to give you the member role, then sign in again.',
+  guild_unavailable: 'You signed in with Discord, but your roles could not be checked because the Discord server is not reachable right now. Please try again in a moment.',
+}
+
+const loginError = computed(() => {
+  const code = route.query?.error
+  if (typeof code !== 'string' || !code)
+    return ''
+  return loginErrorMessages[code] ?? 'Sign-in failed for an unknown reason. Please try again.'
+})
 
 onMounted(async () => {
   try {
@@ -76,8 +92,8 @@ async function proceed() {
           </p>
 
           <template v-else>
-            <p v-if="error" class="error-message">
-              {{ error }}
+            <p v-if="error || loginError" class="error-message" role="alert">
+              {{ error || loginError }}
             </p>
 
             <div v-if="authorized" class="auth-state">

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AspNet.Security.OAuth.Discord;
+using ExcelBotCs.Authorization;
 using ExcelBotCs.Models.Config;
 using ExcelBotCs.Models.Discord;
 using ExcelBotCs.Services;
@@ -61,7 +62,8 @@ public static class AuthenticationExtensions
                 var errorCode = ctx.Request.Query["error"].ToString();
                 var errorDescription = ctx.Request.Query["error_description"].ToString();
 
-                if (string.Equals(errorCode, "access_denied", StringComparison.OrdinalIgnoreCase))
+                var cancelled = string.Equals(errorCode, "access_denied", StringComparison.OrdinalIgnoreCase);
+                if (cancelled)
                     logger.LogInformation("User cancelled Discord OAuth login");
                 else
                     logger.LogWarning(ctx.Failure,
@@ -69,7 +71,7 @@ public static class AuthenticationExtensions
                         string.IsNullOrEmpty(errorCode) ? "none" : errorCode,
                         string.IsNullOrEmpty(errorDescription) ? "none" : errorDescription);
 
-                ctx.Response.Redirect("/login");
+                ctx.Response.Redirect(LoginErrors.LoginUrl(cancelled ? LoginErrors.AccessDenied : LoginErrors.OAuthFailed));
                 return Task.CompletedTask;
             };
         });
