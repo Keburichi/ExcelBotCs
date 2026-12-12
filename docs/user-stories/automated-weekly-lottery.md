@@ -40,7 +40,7 @@ Payouts remain manual in-game. The system records status only.
 
 ## 3. Domain rules
 
-Terms are in `GLOSSARY.md`. The short rules:
+The short rules:
 
 - Base pot: 1,000,000 Gil. Week 1 starts there.
 - No winner: next pot = current pot + 1,000,000 Gil.
@@ -63,7 +63,7 @@ After a win, a bonus/prize item attached to the winner is shown next to the priz
 - Existing reminder: officer-gated, filters to previous participants and takes the three *oldest* results (bug); replaced.
 - Existing web: `LotteryView.vue`, `LotteryAdmin.vue`; the admin section is embedded in the lottery page.
 - `BaseEntity`: `_id` (ObjectId), `DateCreated`, `DateModified`. Enum-like values are stored as strings (`[BsonRepresentation(BsonType.String)]`).
-- Test suite: xUnit + Testcontainers Mongo + in-memory TestServer; Discord mocked. `dotnet test` is unreliable on this machine; use `dotnet vstest ExcelBotCs.Tests/bin/Debug/net9.0/ExcelBotCs.Tests.dll` (see `AGENTS.md`).
+- Test suite: xUnit + Testcontainers Mongo + in-memory TestServer; Discord mocked. `dotnet test` is unreliable on this machine; use `dotnet vstest ExcelBotCs.Tests/bin/Debug/net9.0/ExcelBotCs.Tests.dll`.
 
 ## 5. Target behaviour
 
@@ -568,7 +568,7 @@ Data retention: keep rounds, entries, winners, ledger, awards, opt-ins, prize po
 - Unit: pot/split/rounding; ledger signs/floor; prize-pool assignment; template fill/validation; opt-in logic; history mapping; settings validation; schedule/DST (TimeProvider); state machine transitions; idempotency keys.
 - Integration: Mongo repositories/indexes; API auth; admin/member endpoints; the scheduler with a fake clock; Discord fake for announcement/reminder/alert; failure injection at draw/post/cleanup; restart/resume; dry-run no side effects; backfill idempotency.
 - Frontend: history timeline/lazy loading/empty; admin tabs/preview/validation; opt-in toggle; mobile.
-- Existing test suite must stay green; use `dotnet vstest` per `AGENTS.md`.
+- Existing test suite must stay green; use `dotnet vstest`.
 
 ### Acceptance criteria
 
